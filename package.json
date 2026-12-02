@@ -1,0 +1,13 @@
+{
+  "name": "nianyuan",
+  "version": "0.1.0",
+  "description": "念园：一座网上纪念园。为逝去的亲人立碑，亲友随时来献花、点烛、上香和留言。",
+  "main": "server.js",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --no-warnings server.js",
+    "dev": "node --no-warnings --watch server.js"
+  },
+  "license": "MIT"
+}
