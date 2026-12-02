@@ -2,27 +2,53 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>念园</title>
-<meta name="description" content="念园：为逝去的亲人立一块碑，亲友无论身在何处，都能来献花、点烛、上香和留言。">
+<meta name="description" content="念园：提一盏灯，走进一座夜色中的纪念园。为逝去的亲人立碑，亲友无论身在何处，都能来献花、点烛、上香和留言。">
+<meta name="theme-color" content="#0b1018">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&family=Noto+Sans+SC:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;900&family=Noto+Sans+SC:wght@400;500&display=swap">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <a class="brand" href="#"><b>念园</b><span>NIAN YUAN · 一处寄托思念的地方</span></a>
-    <div class="season" id="season"></div>
-  </header>
-  <main id="app">
-    <section class="intro">
-      <h1>他们长眠在天南海北，<br>思念可以在这里相聚。</h1>
-      <p>正在打开园门……</p>
-    </section>
-  </main>
-  <footer>每一束花、每一支烛、每一句话，都会留在这里，被后来的人看见。</footer>
+<canvas id="world" aria-label="念园：夜色中的纪念园，可以左右行走，走近墓碑祭拜"></canvas>
+
+<!-- HUD -->
+<div class="hud top">
+  <div class="title"><b>念园</b><span id="season"></span></div>
+  <div class="hud-btns">
+    <button class="hb" id="btn-find" title="寻人 (F)">寻人</button>
+    <button class="hb" id="btn-sound" title="声音 (M)">声音 开</button>
+  </div>
 </div>
+<div class="hint" id="hint"></div>
+
+<!-- touch controls -->
+<div class="pad" id="pad">
+  <button class="pb" id="pad-left" aria-label="向左走">◀</button>
+  <button class="pb act" id="pad-act" aria-label="祭拜">祭拜</button>
+  <button class="pb" id="pad-right" aria-label="向右走">▶</button>
+</div>
+
+<!-- title card -->
+<div class="card" id="intro">
+  <div class="card-in">
+    <h1>念园</h1>
+    <p class="sub">他们长眠在天南海北，<br>思念可以在这里相聚。</p>
+    <button class="start" id="btn-start">提灯入园</button>
+    <p class="keys">← → 行走 · E 祭拜 · F 寻人 · M 声音</p>
+  </div>
+</div>
+
+<!-- panels -->
+<div class="panel" id="panel" hidden>
+  <div class="scroll" role="dialog" aria-modal="true" aria-labelledby="panel-title">
+    <button class="close" id="panel-close" aria-label="关闭 (Esc)">×</button>
+    <div id="panel-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
 <script src="/app.js"></script>
 </body>
 </html>
