@@ -2,19 +2,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&display=swap">
 <style>
-/* 念园 v3 — a soft night world. Map of family gardens along a river; each garden a short walkable scene.
-   One deliberate dark look: canvas carries the world, HTML carries chunky game UI. */
+/* 念园 v4 — ink-wash night. A river of remembrance runs west to east through nine regions, with 奈何桥 at its middle.
+   Each memorial grows its own family garden on the bank of its region. One deliberate dark look. */
 :root{
-  --sky:#1d2145;
-  --panel:#262c55;
-  --panel-2:#323a6b;
-  --line:#ffe2b0;
-  --lamp:#ffc46b;
-  --blush:#f6a8a0;
-  --mint:#9fd8bf;
-  --text:#fdf6e8;
-  --text-2:#c8c6dd;
-  --ink:#2a2420;
+  --night:#0b1018;
+  --panel:rgba(14,20,30,.94);
+  --panel-2:#1a2433;
+  --line:rgba(242,179,91,.5);
+  --lamp:#f2b35b;
+  --lamp-deep:#c9772b;
+  --paper:#efe6d2;
+  --mist:#c9d3dc;
+  --text-2:#9aa6b2;
+  --cinnabar:#c4553f;
+  --ink:#231d17;
   --cute:"ZCOOL KuaiLe","Noto Sans SC",system-ui,sans-serif;
   --engrave:"Noto Serif SC","Songti SC",serif;
   --body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
@@ -22,133 +23,149 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0;overflow:hidden;background:var(--sky);color:var(--text);font-family:var(--body);
+html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var(--mist);font-family:var(--body);
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 canvas#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;cursor:pointer}
-:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
 
-/* ---------- HUD ---------- */
+/* HUD */
 .top{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;
   padding:calc(12px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 0 max(14px,env(safe-area-inset-left,0px))}
-.place{pointer-events:auto;background:rgba(38,44,85,.82);border:2px solid rgba(255,226,176,.55);border-radius:18px;padding:8px 16px 8px 14px;display:grid;gap:0;box-shadow:0 4px 0 rgba(0,0,0,.25)}
-.place b{font-family:var(--cute);font-weight:400;font-size:22px;letter-spacing:.08em;color:var(--line);line-height:1.2}
-.place span{font-size:12px;color:var(--text-2)}
-.tools{display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
-.chip{background:rgba(38,44,85,.82);border:2px solid rgba(255,226,176,.55);color:var(--text);border-radius:999px;padding:7px 14px;font-family:var(--cute);font-size:15px;letter-spacing:.06em;box-shadow:0 3px 0 rgba(0,0,0,.25)}
-.chip:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.place{display:grid;gap:1px;text-shadow:0 1px 8px #000;min-width:0}
+.place b{font-family:var(--cute);font-weight:400;font-size:26px;letter-spacing:.12em;color:var(--paper);line-height:1.15}
+.place span{font-size:12px;color:var(--mist);opacity:.85;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.place .fest{color:var(--lamp);opacity:1}
+.tools{display:flex;gap:7px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
+.chip{background:rgba(11,16,24,.6);border:1px solid var(--line);color:var(--paper);border-radius:3px;padding:6px 12px;font-family:var(--cute);font-size:15px;letter-spacing:.08em;backdrop-filter:blur(4px)}
+.chip:hover{border-color:var(--lamp);color:var(--lamp)}
 .chip.on{background:var(--lamp);color:var(--ink);border-color:var(--lamp)}
-.bubble{position:fixed;left:50%;bottom:calc(118px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
-  background:var(--text);color:var(--ink);font-family:var(--cute);font-size:16px;letter-spacing:.05em;padding:8px 16px;border-radius:16px;
-  box-shadow:0 4px 0 rgba(0,0,0,.25);pointer-events:none;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
-.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:var(--text)}
+.chip.main{background:rgba(242,179,91,.16);border-color:var(--lamp);color:var(--lamp)}
+@media (max-width:520px){.place b{font-size:21px}.chip{padding:5px 9px;font-size:13px}.tools{max-width:58vw}}
+.bubble.low{bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+.bubble{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
+  font-family:var(--cute);font-size:16px;letter-spacing:.1em;color:var(--paper);text-shadow:0 1px 10px #000,0 0 2px #000;pointer-events:none;
+  white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
 .pad{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;pointer-events:none;
   padding:0 max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
-.pb{pointer-events:auto;width:62px;height:62px;border-radius:50%;background:rgba(38,44,85,.75);border:2px solid rgba(255,226,176,.5);color:var(--line);font-size:22px;touch-action:none;box-shadow:0 4px 0 rgba(0,0,0,.3)}
-.pb:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
-.pb.act{width:88px;height:88px;font-family:var(--cute);font-size:19px;background:var(--lamp);color:var(--ink);border-color:#fff1d6;opacity:.4;transition:opacity .2s}
-.pb.act.on{opacity:1}
+.pb{pointer-events:auto;width:62px;height:62px;border-radius:50%;background:rgba(11,16,24,.5);border:1px solid rgba(239,230,210,.35);color:var(--paper);font-size:20px;touch-action:none}
+.pb.act{width:86px;height:86px;font-family:var(--cute);font-size:18px;letter-spacing:.08em;border-color:var(--lamp);color:var(--lamp);opacity:.35;transition:opacity .2s}
+.pb.act.on{opacity:1;box-shadow:0 0 24px rgba(242,179,91,.35)}
 @media (pointer:fine){.pad .pb:not(.act){display:none}.pad{justify-content:center}}
-@media (max-width:520px){.place{padding:6px 12px;border-radius:14px;max-width:52vw}.place b{font-size:18px}.place span{font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tools{gap:6px;max-width:46vw}.chip{padding:5px 10px;font-size:13px}.toast{top:calc(64px + env(safe-area-inset-top,0px))}}
 
-/* ---------- title ---------- */
-.intro{position:fixed;inset:0;z-index:30;display:grid;place-items:center;text-align:center;transition:opacity .8s;
-  background:radial-gradient(ellipse at 50% 45%,rgba(29,33,69,.2),rgba(16,18,40,.92));padding:24px max(16px,env(safe-area-inset-left,0px))}
+/* title card */
+.intro{position:fixed;inset:0;z-index:30;display:grid;place-items:center;text-align:center;transition:opacity .9s;
+  background:radial-gradient(ellipse at 50% 40%,rgba(11,16,24,.3),rgba(11,16,24,.94));padding:24px max(16px,env(safe-area-inset-left,0px))}
 .intro.gone{opacity:0;pointer-events:none}
-.intro-in{display:grid;gap:16px;justify-items:center}
-.intro h1{font-family:var(--cute);font-weight:400;font-size:clamp(64px,17vw,112px);margin:0;letter-spacing:.2em;padding-left:.2em;color:var(--line);text-shadow:0 6px 0 rgba(0,0,0,.25),0 0 40px rgba(255,196,107,.35)}
-.intro p{margin:0;font-size:16px;line-height:1.9;color:var(--text-2);letter-spacing:.06em}
-.big{background:var(--lamp);color:var(--ink);border:3px solid #fff1d6;border-radius:999px;padding:12px 36px;font-family:var(--cute);font-size:22px;letter-spacing:.15em;box-shadow:0 6px 0 #b9803a}
-.big:active{transform:translateY(4px);box-shadow:0 2px 0 #b9803a}
-.big:disabled{opacity:.5}
-.small-note{font-size:12px;color:var(--text-2);opacity:.75}
+.intro-in{display:grid;gap:18px;justify-items:center}
+.intro h1{font-family:var(--cute);font-weight:400;font-size:clamp(64px,16vw,108px);margin:0;letter-spacing:.3em;padding-left:.3em;color:var(--paper);text-shadow:0 0 40px rgba(242,179,91,.28)}
+.intro p{margin:0;font-family:var(--cute);font-size:clamp(16px,3.8vw,20px);line-height:1.9;letter-spacing:.14em;color:var(--mist)}
+.start{background:transparent;border:1px solid var(--lamp);color:var(--lamp);padding:11px 34px;font-family:var(--cute);font-size:20px;letter-spacing:.4em;border-radius:3px;
+  box-shadow:0 0 30px rgba(242,179,91,.15) inset;animation:breathe 3s ease-in-out infinite}
+.start:hover{background:rgba(242,179,91,.1)}
+.small-note{font-size:12px!important;font-family:var(--body)!important;letter-spacing:.1em!important;opacity:.6}
+@keyframes breathe{50%{box-shadow:0 0 30px rgba(242,179,91,.35) inset,0 0 24px rgba(242,179,91,.2)}}
 
-/* ---------- sheets (game panels) ---------- */
-.sheet{position:fixed;inset:0;z-index:20;display:grid;align-items:end;justify-items:center;background:rgba(10,12,30,.5);animation:fade .2s ease;
+/* sheets */
+.sheet{position:fixed;inset:0;z-index:20;display:grid;align-items:end;justify-items:center;background:rgba(5,8,12,.55);animation:fade .25s ease;
   padding:calc(12px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
 @media (min-width:700px){.sheet{align-items:center}}
-.card{position:relative;width:min(620px,100%);max-height:100%;overflow:auto;background:var(--panel);border:3px solid rgba(255,226,176,.6);border-radius:26px;
-  padding:26px clamp(18px,4vw,30px) 22px;box-shadow:0 8px 0 rgba(0,0,0,.3);animation:pop .28s cubic-bezier(.2,1.4,.4,1);-webkit-user-select:text;user-select:text}
-@keyframes pop{from{transform:translateY(30px) scale(.96);opacity:0}}
+.card{position:relative;width:min(600px,100%);max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;
+  padding:26px clamp(18px,4vw,30px) 22px;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:rise .3s ease;-webkit-user-select:text;user-select:text}
+@keyframes rise{from{transform:translateY(16px);opacity:0}}
 @keyframes fade{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.card,.sheet,.fly{animation:none!important}}
-.x{position:absolute;top:12px;right:14px;width:36px;height:36px;border-radius:50%;background:var(--panel-2);border:2px solid rgba(255,226,176,.4);color:var(--line);font-size:20px;line-height:1}
-.card h2{font-family:var(--cute);font-weight:400;font-size:26px;letter-spacing:.08em;margin:0 40px 6px 0;color:var(--line)}
+@media (prefers-reduced-motion:reduce){.card,.sheet,.fly,.start,.stage svg{animation:none!important}}
+.x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--text-2);font-size:26px;line-height:1;padding:4px 8px}
+.x:hover{color:var(--lamp)}
+.card h2{font-family:var(--cute);font-weight:400;font-size:26px;letter-spacing:.12em;margin:0 36px 6px 0;color:var(--paper)}
 .card .lead{margin:0 0 14px;color:var(--text-2);font-size:14px;line-height:1.75}
 .form{display:grid;gap:12px}
-.form label{display:grid;gap:5px;font-size:14px;color:var(--text-2)}
-.form small{color:var(--text-2);opacity:.7;font-size:12px}
-.tx,textarea,select{width:100%;padding:11px 14px;border:2px solid rgba(255,226,176,.25);background:#1b2044;color:var(--text);border-radius:14px;font:inherit;font-size:16px;resize:vertical}
+.form label{display:grid;gap:5px;font-size:14px;color:var(--mist)}
+.form small{color:var(--text-2);font-size:12px}
+.tx,textarea,select{width:100%;padding:10px 12px;border:1px solid rgba(239,230,210,.18);background:#0f1722;color:var(--paper);border-radius:3px;font:inherit;font-size:16px;resize:vertical}
 .tx:focus,textarea:focus,select:focus{outline:none;border-color:var(--lamp)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.err{color:var(--blush);font-size:13px;min-height:1em}
-.btn{background:var(--lamp);color:var(--ink);border:0;border-radius:14px;padding:11px 22px;font-family:var(--cute);font-size:18px;letter-spacing:.1em;box-shadow:0 4px 0 #b9803a}
-.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b9803a}
+.err{color:#e59a8a;font-size:13px;min-height:1em}
+.btn{background:var(--lamp);color:var(--ink);border:0;border-radius:3px;padding:10px 22px;font-family:var(--cute);font-size:18px;letter-spacing:.14em}
+.btn:hover{background:#ffc677}
 .btn:disabled{opacity:.5}
-.btn.ghost{background:var(--panel-2);color:var(--text);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.btn.ghost{background:transparent;color:var(--paper);border:1px solid rgba(239,230,210,.3)}
+.btn.ghost:hover{border-color:var(--lamp);color:var(--lamp)}
 .link{background:none;border:0;padding:0;color:var(--text-2);font-size:13px;text-decoration:underline;text-underline-offset:3px}
-.link.warn{color:var(--blush)}
-.confirm{display:inline-flex;gap:10px;align-items:center;font-size:13px;color:var(--blush)}
+.link.warn{color:#e59a8a}
+.confirm{display:inline-flex;gap:10px;align-items:center;font-size:13px;color:#e59a8a;flex-wrap:wrap;justify-content:center}
+details.more{border-top:1px dashed rgba(239,230,210,.15);padding-top:10px}
+details.more summary{cursor:pointer;color:var(--lamp);font-size:14px;list-style:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more[open] summary{margin-bottom:10px}
+details.more .form{gap:12px}
 
-/* ---------- stone close-up ---------- */
-.closeup{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:1fr auto;justify-items:center;
-  background:radial-gradient(ellipse at 50% 35%,rgba(255,196,107,.16),rgba(10,12,30,.86) 70%);animation:fade .3s ease;
-  padding:calc(64px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
-.stage{position:relative;display:grid;justify-items:center;align-content:end;min-height:0;width:100%}
-.stage{overflow:hidden}
-.stage svg.stone{height:min(40vh,420px);width:auto;max-width:92vw;animation:zoom .5s cubic-bezier(.2,1.2,.4,1);filter:drop-shadow(0 18px 24px rgba(0,0,0,.45))}
-@keyframes zoom{from{transform:scale(.6) translateY(40px);opacity:0}}
-.altar{position:relative;width:min(380px,90vw);height:58px;margin-top:-10px;border-radius:12px 12px 18px 18px;background:linear-gradient(#6b5a49,#4d4034);box-shadow:0 6px 0 #33291f}
-.altar .items{position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:center;align-items:flex-end;gap:4px;height:60px}
-.altar .items svg{width:26px;height:auto;flex:none}
-.under{width:min(620px,100%);display:grid;gap:12px;margin-top:16px}
-.bag{display:flex;justify-content:center;gap:12px}
-.slot{width:92px;height:92px;border-radius:22px;background:var(--panel);border:3px solid rgba(255,226,176,.55);display:grid;justify-items:center;align-content:center;gap:2px;
-  font-family:var(--cute);font-size:16px;color:var(--line);box-shadow:0 5px 0 rgba(0,0,0,.3)}
-.slot:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
-.slot svg{width:38px;height:38px}
-.slot small{font-family:var(--body);font-size:11px;color:var(--text-2)}
-.cu-meta{text-align:center;font-size:13px;color:var(--text-2);line-height:1.7}
+/* stone close-up */
+.closeup{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;
+  background:radial-gradient(ellipse at 50% 38%,rgba(242,179,91,.12),rgba(5,8,12,.9) 70%);animation:fade .3s ease;
+  padding:calc(60px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.stage{position:relative;display:grid;justify-items:center;align-content:end;min-height:0;width:100%;overflow:hidden}
+.stage svg.stone{height:min(40vh,400px);width:auto;max-width:90vw;animation:zoom .55s cubic-bezier(.2,1.1,.4,1);filter:drop-shadow(0 18px 24px rgba(0,0,0,.55))}
+@keyframes zoom{from{transform:scale(.7) translateY(40px);opacity:0}}
+.altar{position:relative;width:min(360px,88vw);height:46px;margin-top:-8px;border-radius:3px;background:linear-gradient(#3e3a36,#2a2724);box-shadow:0 6px 0 #1a1816}
+.altar .items{position:absolute;left:0;right:0;bottom:22px;display:flex;justify-content:center;align-items:flex-end;gap:4px;height:56px}
+.altar .items svg{width:24px;height:auto;flex:none}
+.altar .leaves{position:absolute;inset:-6px 0 auto 0;height:30px;pointer-events:none}
+.under{width:min(600px,100%);display:grid;gap:12px;margin-top:14px}
+.steps{display:flex;justify-content:center;gap:8px;font-family:var(--cute);font-size:15px;color:var(--text-2);letter-spacing:.06em;flex-wrap:wrap}
+.steps span.done{color:var(--lamp)}
+.steps b{font-weight:400;color:var(--paper)}
+.bag{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.slot{width:min(86px,calc((100vw - 60px)/4));height:86px;border-radius:4px;background:rgba(14,20,30,.85);border:1px solid var(--line);display:grid;justify-items:center;align-content:center;gap:2px;
+  font-family:var(--cute);font-size:16px;color:var(--paper);letter-spacing:.06em}
+.slot:hover{border-color:var(--lamp);color:var(--lamp)}
+.slot.hint{border-color:var(--lamp);box-shadow:0 0 18px rgba(242,179,91,.3)}
+.slot svg{width:34px;height:34px}
+.slot small{font-family:var(--body);font-size:11px;color:var(--text-2);letter-spacing:0}
+.cu-meta{text-align:center;font-size:13px;color:var(--mist);line-height:1.7;opacity:.85}
 .cu-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
-.story{background:var(--panel);border:2px solid rgba(255,226,176,.3);border-radius:18px;padding:14px 18px;font-size:15px;line-height:1.85;white-space:pre-wrap;max-height:30vh;overflow:auto;-webkit-user-select:text;user-select:text}
+.story{background:rgba(14,20,30,.85);border:1px solid rgba(239,230,210,.15);border-radius:4px;padding:14px 18px;font-size:15px;line-height:1.85;white-space:pre-wrap;max-height:28vh;overflow:auto;-webkit-user-select:text;user-select:text}
 .fly{position:fixed;z-index:25;pointer-events:none;animation:fly .7s cubic-bezier(.3,.7,.4,1) forwards}
 @keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.7);opacity:.2}}
 
-/* ---------- notes on the tree ---------- */
+/* notes */
 .notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:6px 0 16px}
-.note{position:relative;background:#fff6dc;color:var(--ink);border-radius:4px 4px 10px 10px;padding:18px 14px 12px;font-size:15px;line-height:1.7;transform:rotate(var(--r));box-shadow:0 3px 0 rgba(0,0,0,.25)}
-.note::before{content:"";position:absolute;top:-10px;left:50%;width:2px;height:16px;background:#c9a77a}
-.note:nth-child(3n+2){background:#fde1dc}.note:nth-child(3n){background:#e2f1e8}
-.note .to{font-size:12px;color:#8a6d55;margin-bottom:4px}
-.note .t{white-space:pre-wrap;word-break:break-word}
-.note .f{font-size:12px;color:#8a6d55;margin-top:8px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.note{position:relative;background:#efe6d2;color:var(--ink);border-radius:2px;padding:16px 14px 12px;font-size:15px;line-height:1.7;transform:rotate(var(--r));box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.note::before{content:"";position:absolute;top:-10px;left:50%;width:1px;height:14px;background:#b89a6e}
+.note:nth-child(3n+2){background:#ead7cf}.note:nth-child(3n){background:#dfe5d8}
+.note .to{font-size:12px;color:#7d6650;margin-bottom:4px}
+.note .t{white-space:pre-wrap;word-break:break-word;font-family:var(--engrave);font-weight:600}
+.note .f{font-size:12px;color:#7d6650;margin-top:8px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .empty-note{color:var(--text-2);font-size:14px;margin:4px 0 16px}
 
-/* ---------- lists ---------- */
-.list{display:grid;gap:8px;max-height:46vh;overflow:auto;margin-top:10px}
-.item{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--panel-2);border:2px solid transparent;border-radius:14px;padding:10px 14px;color:var(--text)}
-.item:hover{border-color:rgba(255,226,176,.5)}
-.item b{font-family:var(--cute);font-weight:400;font-size:18px;letter-spacing:.06em;color:var(--line)}
-.item span{font-size:12px;color:var(--text-2)}
-.decor{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px;margin-top:8px}
-.decor button{background:var(--panel-2);border:2px solid rgba(255,226,176,.3);border-radius:16px;padding:10px 4px;display:grid;justify-items:center;gap:4px;font-family:var(--cute);font-size:15px;color:var(--text)}
+/* lists */
+.list{display:grid;gap:6px;max-height:46vh;overflow:auto;margin-top:10px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--panel-2);border:1px solid transparent;border-radius:3px;padding:10px 14px;color:var(--paper)}
+.item:hover{border-color:var(--line)}
+.item b{font-family:var(--cute);font-weight:400;font-size:18px;letter-spacing:.08em}
+.item span{font-size:12px;color:var(--text-2);text-align:right}
+.decor{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;margin-top:8px}
+.decor button{background:var(--panel-2);border:1px solid rgba(239,230,210,.15);border-radius:3px;padding:10px 4px;display:grid;justify-items:center;gap:4px;font-family:var(--cute);font-size:15px;color:var(--paper)}
 .decor button:hover{border-color:var(--lamp)}
 .decor canvas{width:56px;height:56px}
-.toast{position:fixed;left:50%;top:calc(80px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;background:var(--text);color:var(--ink);
-  font-family:var(--cute);font-size:16px;letter-spacing:.06em;padding:8px 18px;border-radius:999px;box-shadow:0 4px 0 rgba(0,0,0,.25);pointer-events:none;
-  white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
+.sec{margin-top:18px;display:grid;gap:10px}
+.sec h3{font-family:var(--cute);font-weight:400;font-size:18px;letter-spacing:.1em;margin:0;color:var(--paper)}
+.toast{position:fixed;left:50%;top:calc(78px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;
+  font-family:var(--cute);font-size:16px;letter-spacing:.12em;color:var(--paper);background:rgba(11,16,24,.82);border:1px solid var(--line);
+  padding:8px 20px;border-radius:3px;pointer-events:none;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
 </style>
 
-<canvas id="cv" aria-label="念园：一张山水地图，河两岸是一座座家庭纪念园"></canvas>
+<canvas id="cv" aria-label="念园：一条思念河从西向东流过九个地段，河中间是奈何桥，两岸是一座座纪念园"></canvas>
 
 <div class="top">
-  <div class="place" id="place"><b id="place-name">念园</b><span id="place-sub"></span></div>
+  <div class="place"><b id="place-name">念园</b><span id="place-sub"></span></div>
   <div class="tools">
+    <button class="chip main" id="t-new">立碑</button>
     <button class="chip" id="t-map" hidden>回地图</button>
     <button class="chip" id="t-tend" hidden>打理</button>
     <button class="chip" id="t-find">寻找</button>
-    <button class="chip" id="t-sound">声音</button>
+    <button class="chip" id="t-sound">♪ 开</button>
   </div>
 </div>
 <div class="bubble" id="bubble" hidden></div>
@@ -162,8 +179,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="intro-in">
     <h1>念园</h1>
     <p>他们长眠在天南海北，<br>思念可以在这里相聚。</p>
-    <button class="big" id="start">进园</button>
-    <p class="small-note" id="intro-note">每家一座园子，大家都在同一条河边</p>
+    <button class="start" id="start">提灯入园</button>
+    <p class="small-note" id="intro-note">一条思念河，流过天南海北</p>
   </div>
 </div>
 
@@ -176,7 +193,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* ===================== state ===================== */
 const D = { gardens:[], memorials:[], tributes:[], lanterns:[], loaded:false, me:null, owner:false, readOnly:false, noDb:false };
-const G = { scene:'map', gid:null, started:false, tending:false, peers:[], lobby:[], names:{} };
+const G = { scene:'map', gid:null, started:false, tending:false, peers:[], lobby:[], names:{}, forceQM:false };
 let db = null, user = null, room = null, groom = null;
 
 /* ===================== utils ===================== */
@@ -189,16 +206,21 @@ function h(tag, attrs, ...kids){
   return el;
 }
 function svg(m){ const t = document.createElement('template'); t.innerHTML = m.trim(); return t.content.firstChild; }
+const SVGNS = 'http://www.w3.org/2000/svg';
 const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 function hash(s){ let x = 2166136261; for (const c of String(s)) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619); } return (x >>> 0) / 4294967296; }
 function yearOf(s){ const m = String(s||'').match(/(\d{3,4})/); return m ? +m[1] : null; }
 function fullDate(s){ const m = String(s||'').match(/^(\d{4})[-./年](\d{1,2})[-./月](\d{1,2})/); return m ? {m:+m[2], d:+m[3]} : null; }
-function lifespan(m){ const b = yearOf(m.born), d = yearOf(m.died); let s = (m.born||'?') + ' — ' + (m.died||'?'); if (b && d && d >= b) s += ' · 享年 ' + (d-b) + ' 岁'; return s; }
+function lifespan(m){ const b = yearOf(m.born), d = yearOf(m.died); if (!b && !d) return ''; let s = (m.born||'?') + ' — ' + (m.died||'?'); if (b && d && d >= b) s += ' · 享年 ' + (d-b) + ' 岁'; return s; }
 function ago(ts){ const s = (Date.now()-ts)/1000; if (s<60) return '刚刚'; if (s<3600) return Math.floor(s/60)+' 分钟前'; if (s<86400) return Math.floor(s/3600)+' 小时前'; if (s<172800) return '昨天'; const d = new Date(ts); return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日'; }
-function daysTo(mo,d){ const n = new Date(), t0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()); let t = new Date(n.getFullYear(), mo-1, d); if (t < t0) t = new Date(n.getFullYear()+1, mo-1, d); return Math.round((t-t0)/86400000); }
-const QM = {2026:[4,5],2027:[4,5],2028:[4,4],2029:[4,4],2030:[4,5]};
-function qingming(){ const y = new Date().getFullYear(); for (const yy of [y,y+1]){ const [m,d] = QM[yy]||[4,5]; const t = new Date(yy,m-1,d), n = new Date(); const t0 = new Date(n.getFullYear(),n.getMonth(),n.getDate()); if (t >= t0) { const k = Math.round((t-t0)/86400000); return k ? '距清明 '+k+' 天' : '今天是清明'; } } return ''; }
-function gardenTitle(g){ const n = (g && g.name || '').trim(); return !n ? '无名园' : /园$/.test(n) ? n : n + '园'; }
+function today0(){ const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+function daysTo(mo,d){ const t0 = today0(); let t = new Date(t0.getFullYear(), mo-1, d); if (t < t0) t = new Date(t0.getFullYear()+1, mo-1, d); return Math.round((t-t0)/86400000); }
+const QM = {2026:[4,5],2027:[4,5],2028:[4,4],2029:[4,4],2030:[4,5],2031:[4,5],2032:[4,4]};
+function qmInfo(){ const t0 = today0(); for (const y of [t0.getFullYear(), t0.getFullYear()+1]){ const [m,d] = QM[y] || [4,5]; const diff = Math.round((new Date(y,m-1,d) - t0)/86400000); if (diff >= -3) return { diff, year:y }; } return { diff: 999 }; }
+function isQingming(){ return G.forceQM || Math.abs(qmInfo().diff) <= 3; }
+function season(){ if (isQingming()) return 'spring'; const m = new Date().getMonth() + 1; return m >= 3 && m <= 5 ? 'spring' : m <= 8 && m >= 6 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'; }
+const SEASON_NAME = { spring:'春', summer:'夏', autumn:'秋', winter:'冬' };
+function gardenTitle(g){ const n = (g && g.name || '').trim(); return !n ? '无名园' : /(园子?|陵|墓园)$/.test(n) ? n : /家$/.test(n) ? n + '园' : n + '的园子'; }
 function lsGet(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } }
 function lsSet(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
 let toastT = 0;
@@ -212,379 +234,469 @@ function tally(mid){ const now = Date.now(), l = tributesOf(mid); return {
   candles: l.filter(t=>t.kind==='candle').length,
   lit: l.filter(t=>t.kind==='candle' && now - t.createdAt < 86400000).length,
   incense: l.filter(t=>t.kind==='incense' && now - t.createdAt < 3600000).length }; }
+/* fallen leaves: days since anyone last came to this stone */
+function leafLevel(m){ const l = tributesOf(m.id); const last = Math.max(m.createdAt || 0, ...l.map(t => t.createdAt)); const days = (Date.now() - last)/86400000; return days < 7 ? 0 : days < 30 ? 1 : 2; }
+function myToday(mid, kind){ const t0 = today0().getTime(); return tributesOf(mid).some(t => t.kind === kind && t.by === D.me && t.createdAt >= t0); }
 const gardenOf = gid => D.gardens.find(g => g.id === gid);
 const canTend = g => !!g && (D.owner || (D.me && g.createdBy === D.me));
+
+/* ===================== regions along the river ===================== */
+const REGIONS = [
+  { id:'xibei',    name:'西北', hint:'陕 甘 宁 青 新', scene:'snow' },
+  { id:'xinan',    name:'西南', hint:'川 渝 云 贵 藏', scene:'terrace' },
+  { id:'huabei',   name:'华北', hint:'京 津 冀 晋 蒙', scene:'willow' },
+  { id:'dongbei',  name:'东北', hint:'辽 吉 黑', scene:'pine' },
+  { id:'naihe',    name:'奈何桥', hint:'不确定或不想写地点，就放在桥边', scene:'bridge' },
+  { id:'huazhong', name:'华中', hint:'豫 鄂 湘 赣', scene:'lotus' },
+  { id:'huadong',  name:'江南', hint:'沪 苏 浙 皖 鲁', scene:'water' },
+  { id:'huanan',   name:'华南', hint:'闽 粤 桂 琼 港 澳 台', scene:'south' },
+  { id:'haiwai',   name:'海外', hint:'海的那边', scene:'sea' },
+];
+const regionOf = g => REGIONS.find(r => r.id === (g && g.region)) || REGIONS[4];
+const MAPH = 900, COLW = 240;
+let LAYOUT = { regions:[], width:1600, pos:{} };
+function riverY(x){ return MAPH*.52 + Math.sin(x/320)*70 + Math.sin(x/120+1)*18; }
+function layoutMap(){
+  let x = 120; const regions = [], pos = {};
+  for (const r of REGIONS){
+    const gs = D.gardens.filter(g => regionOf(g) === r).sort((a,b) => a.createdAt - b.createdAt);
+    const cols = Math.ceil((gs.length + 1)/2), w = Math.max(r.id === 'naihe' ? 720 : 560, cols*COLW + 220);
+    const start = x, list = [];
+    const place = i => { const col = Math.floor(i/2), side = i%2 ? 1 : -1; const gx = start + 150 + col*COLW + (side > 0 ? COLW/2 : 0) + (r.id === 'naihe' && col >= 1 ? 200 : 0); return { x: gx, y: riverY(gx) + side*(170 + hash(r.id + i)*60) }; };
+    gs.forEach((g, i) => { const p = place(i); pos[g.id] = p; list.push({ g, ...p }); });
+    regions.push({ r, start, end: start + w, slot: place(gs.length), list });
+    x += w;
+  }
+  LAYOUT = { regions, width: x + 120, pos };
+}
 
 /* ===================== canvas ===================== */
 const cv = $('cv'), ctx = cv.getContext('2d');
 let W = 0, H = 0, U = 1, DPR = 1;
-function resize(){ DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W*DPR; cv.height = H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); U = Math.max(.7, Math.min(1.3, Math.min(H/760, W/420))); }
+function resize(){ DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W*DPR; cv.height = H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); U = Math.max(.66, Math.min(1.25, Math.min(H/760, W/400))); }
 addEventListener('resize', resize); resize();
-function glow(x,y,r,rgb,a){ const g = ctx.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,`rgba(${rgb},${a})`); g.addColorStop(1,`rgba(${rgb},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); }
+function glow(x,y,r,rgb,a){ if (r <= 0) return; const g = ctx.createRadialGradient(x,y,0,x,y,r); g.addColorStop(0,`rgba(${rgb},${a})`); g.addColorStop(1,`rgba(${rgb},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); }
 function add(fn){ ctx.globalCompositeOperation = 'lighter'; fn(); ctx.globalCompositeOperation = 'source-over'; }
-function rr(x,y,w,h,r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x,y,w,h,r) : ctx.rect(x,y,w,h); }
+function rr(c,x,y,w,hh,r){ c.beginPath(); c.roundRect ? c.roundRect(x,y,w,hh,r) : c.rect(x,y,w,hh); }
 function rng(seed){ let s = seed>>>0; return () => ((s = (s*1664525 + 1013904223)>>>0) / 4294967296); }
-const R = rng(1208);
-const STARS = Array.from({length:160}, () => ({x:R(), y:R()*.55, r:R()*1.3+.3, p:R()*6.3}));
+const R = rng(20261208);
+const STARS = Array.from({length:200}, () => ({x:R(), y:R()*.6, r:R()*1.2+.2, p:R()*6.3}));
+const FAR = Array.from({length:40}, (_, i) => ({h:.14 + R()*.14}));
+const MID = Array.from({length:60}, (_, i) => ({h:.06 + R()*.08}));
+const TREES = Array.from({length:70}, (_, i) => ({x:i*150 + R()*90, h:.55 + R()*.6, w:.8 + R()*.5, kind: R() < .7 ? 'cypress' : 'pine'}));
+const GRASS = Array.from({length:420}, (_, i) => ({x:i*13 + R()*8, h:6 + R()*14, lean:R()*6 - 3}));
 const ENG = '"Noto Serif SC","Songti SC",serif', CUTE = '"ZCOOL KuaiLe","Noto Sans SC",sans-serif';
 
 /* ===================== audio ===================== */
-const Snd = { ctx:null, on: lsGet('ny-sound') !== 'off',
-  init(){ if (this.ctx) return; try { this.ctx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){} },
+const Snd = { ctx:null, on: lsGet('ny-sound') !== 'off', wind:null,
+  init(){ if (this.ctx) return; try { this.ctx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){ return; }
+    const len = this.ctx.sampleRate*3, buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0); let l = 0; for (let i = 0; i < len; i++){ l = (l + (Math.random()*2-1)*.02)*.995; d[i] = l; }
+    const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true; const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; const g = this.ctx.createGain(); g.gain.value = this.on ? .45 : 0;
+    src.connect(f).connect(g).connect(this.ctx.destination); src.start(); this.wind = g; },
+  set(on){ this.on = on; lsSet('ny-sound', on ? 'on' : 'off'); if (this.wind) this.wind.gain.value = on ? .45 : 0; },
   tone(f, dur, vol, type){ if (!this.ctx || !this.on) return; const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
     o.type = type || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+dur); o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t+dur); },
-  bell(f){ this.tone(f||660, 2.6, .14); this.tone((f||660)*2.76, 1.2, .04); },
-  pop(){ this.tone(520, .15, .08, 'triangle'); this.tone(780, .12, .05, 'triangle'); },
-  step(){ this.tone(110 + Math.random()*30, .07, .02, 'triangle'); } };
+  bell(f){ f = f || 660; this.tone(f, 3, .16); this.tone(f*2.76, 1.4, .05); this.tone(f*5.4, .7, .02); },
+  sweep(){ if (!this.ctx || !this.on) return; for (let i = 0; i < 3; i++) setTimeout(() => this.tone(2000 + Math.random()*800, .12, .015, 'sawtooth'), i*140); },
+  step(){ this.tone(90 + Math.random()*30, .08, .022, 'triangle'); } };
 function syncSound(){ $('t-sound').textContent = Snd.on ? '♪ 开' : '♪ 关'; }
 syncSound();
-$('t-sound').onclick = () => { Snd.init(); Snd.on = !Snd.on; lsSet('ny-sound', Snd.on ? 'on' : 'off'); syncSound(); };
+$('t-sound').onclick = () => { Snd.init(); Snd.set(!Snd.on); syncSound(); };
 
 /* ===================== MAP ===================== */
-const MAPH = 900;
-let mapCam = {x:0, y:0}, MS = 1;
-function riverY(x){ return MAPH*.52 + Math.sin(x/300)*80 + Math.sin(x/110+1)*22; }
-function gardenPos(i){ const col = Math.floor(i/2), side = i%2 ? 1 : -1; const x = 300 + col*250 + (side>0 ? 125 : 0); return { x, y: riverY(x) + side*(185 + hash('p'+i)*70) }; }
-function mapWidth(){ return 300 + (Math.ceil((D.gardens.length+1)/2)+1)*250 + 200; }
-const MAPDOTS = Array.from({length:500}, () => ({x:R()*6000, y:R()*MAPH, k:R()}));
+let mapCam = { x:0, y:0 }, MS = 1, mapHits = [], lanternHits = [];
+function clampMap(){ MS = Math.max(.45, Math.min(1.1, H/MAPH*1.02, W/760)); const mw = LAYOUT.width; mapCam.x = Math.max(-60, Math.min(mw - W/MS + 60, mapCam.x)); mapCam.y = Math.max(-40, Math.min(MAPH - H/MS + 40, mapCam.y)); if (mw < W/MS) mapCam.x = (mw - W/MS)/2; if (MAPH < H/MS) mapCam.y = (MAPH - H/MS)/2; }
 function toMap(sx, sy){ return { x: sx/MS + mapCam.x, y: sy/MS + mapCam.y }; }
-function clampMap(){ MS = Math.max(.5, Math.min(1.15, H/MAPH*1.05, W/560)); const mw = mapWidth(); mapCam.x = Math.max(-80, Math.min(mw - W/MS + 80, mapCam.x)); mapCam.y = Math.max(-60, Math.min(MAPH - H/MS + 60, mapCam.y)); if (mw < W/MS) mapCam.x = (mw - W/MS)/2; }
-
 function drawMap(t){
-  clampMap();
-  const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#1b2147'); g.addColorStop(1,'#232b4f'); ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
-  ctx.save(); ctx.scale(MS,MS); ctx.translate(-mapCam.x, -mapCam.y);
-  const vx0 = mapCam.x - 100, vx1 = mapCam.x + W/MS + 100;
+  layoutMap(); clampMap();
+  const sky = ctx.createLinearGradient(0,0,0,H); sky.addColorStop(0,'#070b14'); sky.addColorStop(.5,'#0f1826'); sky.addColorStop(1,'#121b22'); ctx.fillStyle = sky; ctx.fillRect(0,0,W,H);
+  for (const s of STARS){ const a = .3 + .6*(.5+.5*Math.sin(t*.0012 + s.p)); ctx.fillStyle = `rgba(230,236,245,${a*.7})`; const x = ((s.x*W*1.6 - mapCam.x*MS*.05) % (W*1.6) + W*1.6) % (W*1.6); ctx.fillRect(x, s.y*H*.35, s.r, s.r); }
+  ctx.save(); ctx.scale(MS, MS); ctx.translate(-mapCam.x, -mapCam.y);
+  const vx0 = mapCam.x - 120, vx1 = mapCam.x + W/MS + 120;
+  // far ridge along the top
+  ctx.fillStyle = '#16212e'; ctx.beginPath(); ctx.moveTo(vx0, 220);
+  for (let x = Math.floor(vx0/90)*90; x <= vx1 + 90; x += 90) ctx.lineTo(x, 150 - hash('r'+x)*90); ctx.lineTo(vx1 + 90, 220); ctx.closePath(); ctx.fill();
   // land
-  ctx.fillStyle = '#2b3a4f'; ctx.fillRect(vx0, 60, vx1-vx0, MAPH-60);
-  // mountains along the top
-  ctx.fillStyle = '#25304a';
-  for (let x = Math.floor(vx0/180)*180; x < vx1; x += 180){ const hh = 70 + hash('m'+x)*70; ctx.beginPath(); ctx.moveTo(x-40, 120); ctx.quadraticCurveTo(x+60, 120-hh*2, x+160, 120); ctx.fill(); }
-  ctx.fillStyle = '#2b3a4f'; ctx.fillRect(vx0, 118, vx1-vx0, 30);
-  // meadow dots and tiny trees
-  for (const d of MAPDOTS){ for (let rep = 0; rep < 3; rep++){ const x = d.x + rep*6000; if (x < vx0 || x > vx1) continue; if (Math.abs(d.y - riverY(x)) < 70 || d.y < 140) continue;
-      if (d.k < .08){ ctx.fillStyle = '#1f2c3d'; ctx.beginPath(); ctx.arc(x, d.y, 9, 0, 7); ctx.fill(); ctx.fillRect(x-1.5, d.y+6, 3, 7); }
-      else { ctx.fillStyle = d.k < .5 ? 'rgba(159,216,191,.10)' : 'rgba(255,226,176,.06)'; ctx.fillRect(x, d.y, 2, 2); } } }
-  // river
-  ctx.lineCap = 'round';
-  for (const [w,c] of [[96,'#1d2950'],[80,'#25366a'],[56,'#2c4280']]){ ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); for (let x = vx0; x <= vx1; x += 20) x === vx0 ? ctx.moveTo(x, riverY(x)) : ctx.lineTo(x, riverY(x)); ctx.stroke(); }
-  ctx.strokeStyle = 'rgba(200,220,255,.18)'; ctx.lineWidth = 2;
-  for (let x = Math.floor(vx0/90)*90; x < vx1; x += 90){ const o = (t*.02 + hash('w'+x)*90) % 90, xx = x + o, yy = riverY(xx) + (hash('v'+x)-.5)*30; ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx+18, riverY(xx+18) + (hash('v'+x)-.5)*30); ctx.stroke(); }
-  // river lanterns (everyone's)
-  const now = Date.now(), mw = mapWidth();
-  mapLanternHits = [];
-  D.lanterns.forEach(l => {
-    const age = (now - l.createdAt)/1000; if (age > 72*3600) return;
-    const x = ((hash(l.id)*mw + age*4) % (mw+200)) - 100, y = riverY(x) + (hash(l.id+'y')-.5)*34 + Math.sin(t*.002 + hash(l.id)*9)*2;
-    if (x < vx0 || x > vx1) return;
-    drawLotus(x, y, 1, t, hash(l.id)); mapLanternHits.push({x, y, l});
-  });
+  const land = ctx.createLinearGradient(0, 160, 0, MAPH); land.addColorStop(0,'#141e26'); land.addColorStop(1,'#0e161b'); ctx.fillStyle = land; ctx.fillRect(vx0, 180, vx1 - vx0, MAPH);
+  ctx.fillStyle = '#16212e'; for (let x = Math.floor(vx0/60)*60; x <= vx1; x += 60) { ctx.beginPath(); ctx.arc(x, 196, 30 + hash('b'+x)*20, Math.PI, 0); ctx.fill(); }
+  // regional scenery and markers
+  for (const reg of LAYOUT.regions){ if (reg.end < vx0 || reg.start > vx1) continue; drawRegion(reg, t); }
+  // the river
+  drawRiver(vx0, vx1, t);
+  // 奈何桥
+  const nh = LAYOUT.regions.find(r => r.r.id === 'naihe'); if (nh) drawBridge(nh.start + (nh.end - nh.start)/2, t);
+  // lanterns drifting downstream
+  lanternHits = []; const now = Date.now(), bridgeX = nh ? nh.start + (nh.end - nh.start)/2 : 800;
+  D.lanterns.forEach(l => { const age = (now - l.createdAt)/1000; if (age > 72*3600) return;
+    const x = bridgeX + age*3 + (hash(l.id) - .5)*80, y = riverY(x) + (hash(l.id+'y') - .5)*34 + Math.sin(t*.002 + hash(l.id)*9)*2;
+    if (x > LAYOUT.width || x < vx0 || x > vx1) return; drawLotus(x, y, t, hash(l.id)); lanternHits.push({ x, y, l }); });
   // gardens
   mapHits = [];
-  D.gardens.forEach((gd, i) => { const p = gardenPos(i); drawIslet(p.x, p.y, gd, t, i); mapHits.push({x:p.x, y:p.y, g:gd}); });
-  const np = gardenPos(D.gardens.length); drawEmptyIslet(np.x, np.y, t); mapHits.push({x:np.x, y:np.y, empty:true});
+  for (const reg of LAYOUT.regions){
+    for (const it of reg.list){ if (it.x < vx0 || it.x > vx1) continue; drawGardenMark(it.x, it.y, it.g, t); mapHits.push({ x: it.x, y: it.y, g: it.g }); }
+    const s = reg.slot; if (s.x > vx0 && s.x < vx1){ drawEmptyMark(s.x, s.y, t, reg); mapHits.push({ x: s.x, y: s.y, empty: reg.r.id }); }
+  }
   ctx.restore();
-  // moon & stars (screen space, behind nothing important)
-  add(() => { for (const s of STARS){ if (s.y*H > 110) continue; const a = .3 + .5*(.5+.5*Math.sin(t*.0015 + s.p)); ctx.fillStyle = `rgba(255,246,220,${a})`; ctx.fillRect(s.x*W, s.y*H*.2+4, s.r, s.r); } });
+  // vignette
+  const v = ctx.createRadialGradient(W/2, H/2, Math.min(W,H)*.35, W/2, H/2, Math.max(W,H)*.8); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,.5)'); ctx.fillStyle = v; ctx.fillRect(0,0,W,H);
+  drawWeather(t, 'map');
 }
-let mapHits = [], mapLanternHits = [];
-function drawIslet(x, y, gd, t, i){
-  const ms = memorialsOf(gd.id), lit = ms.some(m => tally(m.id).lit), people = G.lobby.filter(p => p.presence && p.presence.g === gd.id).length;
-  // islet
-  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y+16, 92, 30, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#3f5a55'; ctx.beginPath(); ctx.ellipse(x, y+6, 88, 34, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#4f7066'; ctx.beginPath(); ctx.ellipse(x, y, 84, 30, 0, 0, 7); ctx.fill();
-  // little trees behind
-  for (let k = 0; k < 3; k++){ const tx = x - 60 + k*58 + hash(gd.id+k)*14, ty = y - 14 - hash(gd.id+'t'+k)*8; ctx.fillStyle = '#2f4a46'; ctx.beginPath(); ctx.arc(tx, ty-12, 13, 0, 7); ctx.fill(); }
+function drawRiver(vx0, vx1, t){
+  ctx.lineCap = 'round';
+  const hw = REGIONS.length && LAYOUT.regions.length ? LAYOUT.regions[LAYOUT.regions.length - 1].start : 1e9;
+  const path = () => { ctx.beginPath(); for (let x = vx0; x <= vx1; x += 16) x === vx0 ? ctx.moveTo(x, riverY(x)) : ctx.lineTo(x, riverY(x)); };
+  for (const [w, c] of [[104,'#0f1a26'],[86,'#15263a'],[60,'#1c3350']]){ ctx.strokeStyle = c; ctx.lineWidth = w; path(); ctx.stroke(); }
+  // the sea beyond the river mouth
+  if (vx1 > hw){ const g = ctx.createLinearGradient(hw, 0, hw + 300, 0); g.addColorStop(0,'rgba(28,51,80,0)'); g.addColorStop(1,'rgba(28,51,80,1)'); ctx.fillStyle = g; ctx.fillRect(hw, 230, Math.max(0, vx1 - hw), MAPH - 230); }
+  ctx.strokeStyle = 'rgba(190,210,235,.16)'; ctx.lineWidth = 2;
+  for (let x = Math.floor(vx0/80)*80; x < vx1; x += 80){ const o = (t*.018 + hash('w'+x)*80) % 80, xx = x + o, dy = (hash('v'+x) - .5)*34; ctx.beginPath(); ctx.moveTo(xx, riverY(xx) + dy); ctx.lineTo(xx + 16, riverY(xx + 16) + dy); ctx.stroke(); }
+  // moon reflection
+  add(() => { for (let k = 0; k < 6; k++){ const x = mapCam.x + W/MS*.7 + k*4, y = riverY(x); glow(x, y + (k - 3)*5, 22, '240,232,210', .06); } });
+}
+function drawRegion(reg, t){
+  const r = reg.r, cx = reg.start + 80, base = 250;
+  // boundary stele with the region's name written top to bottom
+  ctx.fillStyle = '#26303a'; rr(ctx, cx - 16, base - 70, 32, 92, 3); ctx.fill();
+  ctx.fillStyle = '#1b232c'; ctx.fillRect(cx - 22, base + 18, 44, 8);
+  ctx.fillStyle = '#e6d3ad'; ctx.font = `20px ${CUTE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  [...(r.id === 'naihe' ? '桥边' : r.name)].forEach((c, i, a) => ctx.fillText(c, cx, base - 52 + i*24 + (3 - a.length)*12));
+  // scenery set pieces (dark silhouettes, ink style)
+  const sx = reg.start, w = reg.end - reg.start;
+  ctx.fillStyle = '#1b2733';
+  if (r.scene === 'snow'){ for (let k = 0; k < 4; k++){ const x = sx + 160 + k*w/4, hh = 70 + hash('s'+k+sx)*40; ctx.fillStyle = '#1b2733'; ctx.beginPath(); ctx.moveTo(x - 70, 210); ctx.lineTo(x, 210 - hh); ctx.lineTo(x + 70, 210); ctx.fill(); ctx.fillStyle = 'rgba(220,230,240,.55)'; ctx.beginPath(); ctx.moveTo(x - 18, 210 - hh + 22); ctx.lineTo(x, 210 - hh); ctx.lineTo(x + 18, 210 - hh + 22); ctx.fill(); } }
+  else if (r.scene === 'terrace'){ for (let k = 0; k < 5; k++){ ctx.strokeStyle = 'rgba(80,110,90,.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(sx + w*.55, 240, 160 - k*26, 40 - k*6, 0, Math.PI, 0); ctx.stroke(); } }
+  else if (r.scene === 'willow'){ for (let k = 0; k < 3; k++){ const x = sx + 180 + k*w/3; ctx.strokeStyle = '#1e2c2a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x, 260); ctx.lineTo(x, 200); ctx.stroke(); ctx.lineWidth = 1.5; for (let j = -5; j <= 5; j++){ ctx.beginPath(); ctx.moveTo(x, 200); ctx.quadraticCurveTo(x + j*8, 205, x + j*9 + Math.sin(t*.001 + j)*3, 250); ctx.stroke(); } } }
+  else if (r.scene === 'pine'){ for (let k = 0; k < 6; k++){ const x = sx + 150 + k*w/6, hh = 60 + hash('p'+k)*30; ctx.fillStyle = '#1a2a28'; ctx.beginPath(); ctx.moveTo(x, 240 - hh); ctx.lineTo(x + 20, 240); ctx.lineTo(x - 20, 240); ctx.fill(); if (season() === 'winter'){ ctx.fillStyle = 'rgba(220,230,240,.45)'; ctx.beginPath(); ctx.moveTo(x, 240 - hh); ctx.lineTo(x + 7, 240 - hh + 18); ctx.lineTo(x - 7, 240 - hh + 18); ctx.fill(); } } }
+  else if (r.scene === 'lotus'){ for (let k = 0; k < 9; k++){ const x = sx + 200 + hash('l'+k)*(w - 260), y = riverY(x) + (hash('q'+k) > .5 ? 44 : -44); ctx.fillStyle = 'rgba(60,100,80,.6)'; ctx.beginPath(); ctx.ellipse(x, y, 12, 5, 0, 0, 7); ctx.fill(); } }
+  else if (r.scene === 'water'){ // little arched bridge and an awning boat
+    const bx = sx + w*.62; ctx.strokeStyle = '#2a3440'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(bx, riverY(bx) + 8, 46, Math.PI*1.1, Math.PI*1.9); ctx.stroke();
+    const px = sx + ((t*.01) % (w - 120)) + 60, py = riverY(px) + 14; ctx.fillStyle = '#1a222b'; ctx.beginPath(); ctx.moveTo(px - 26, py); ctx.quadraticCurveTo(px, py + 10, px + 26, py); ctx.lineTo(px + 22, py - 4); ctx.lineTo(px - 22, py - 4); ctx.fill(); ctx.beginPath(); ctx.arc(px, py - 4, 11, Math.PI, 0); ctx.fill(); }
+  else if (r.scene === 'south'){ for (let k = 0; k < 4; k++){ const x = sx + 170 + k*w/4; ctx.strokeStyle = '#1e2c2a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(x, 262); ctx.quadraticCurveTo(x + 6, 230, x + 2, 200); ctx.stroke(); ctx.lineWidth = 3; for (let j = 0; j < 6; j++){ const a = -Math.PI/2 + (j - 2.5)*.55; ctx.beginPath(); ctx.moveTo(x + 2, 200); ctx.quadraticCurveTo(x + 2 + Math.cos(a)*22, 200 + Math.sin(a)*14, x + 2 + Math.cos(a)*34, 210 + Math.abs(Math.sin(a))*6); ctx.stroke(); } } }
+  else if (r.scene === 'sea'){ for (let k = 0; k < 3; k++){ const x = sx + 220 + k*w/3; ctx.fillStyle = '#16202b'; ctx.beginPath(); ctx.ellipse(x, 300 + k*20, 50, 14, 0, Math.PI, 0); ctx.fill(); } }
+}
+function drawBridge(x, t){
+  const y = riverY(x);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 14, 90, 16, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#4a3a2c'; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 4, y - 74); ctx.quadraticCurveTo(x, y - 20, x + 4, y + 74); ctx.stroke(); // deck crossing the river (seen from above)
+  ctx.strokeStyle = '#6b5440'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 12, y - 72); ctx.quadraticCurveTo(x - 8, y - 20, x - 4, y + 72); ctx.moveTo(x + 4, y - 74); ctx.quadraticCurveTo(x + 8, y - 20, x + 12, y + 70); ctx.stroke();
+  for (const k of [-1, 1]){ const lx = x + k*16, ly = y + k*-40; ctx.fillStyle = '#b8402c'; ctx.beginPath(); ctx.ellipse(lx, ly, 6, 8, 0, 0, 7); ctx.fill(); add(() => glow(lx, ly, 46, '242,140,70', .3)); }
+  ctx.font = `22px ${CUTE}`; const label = '奈何桥', tw = ctx.measureText(label).width + 22;
+  ctx.fillStyle = 'rgba(11,16,24,.85)'; rr(ctx, x + 30, y - 110, tw, 32, 3); ctx.fill(); ctx.strokeStyle = 'rgba(242,179,91,.5)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = '#efe6d2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, x + 30 + tw/2, y - 93);
+}
+function drawGardenMark(x, y, g, t){
+  const ms = memorialsOf(g.id), lit = ms.some(m => tally(m.id).lit), people = G.lobby.filter(p => p.presence && p.presence.g === g.id && !p.sameTab).length;
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, y + 14, 80, 20, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#1c2a26'; ctx.beginPath(); ctx.ellipse(x, y + 4, 74, 22, 0, 0, 7); ctx.fill();
+  // low wall and trees
+  ctx.fillStyle = '#25302c'; ctx.fillRect(x - 62, y - 10, 124, 10);
+  for (let k = 0; k < 3; k++){ const tx = x - 46 + k*46; ctx.fillStyle = '#16231f'; ctx.beginPath(); ctx.moveTo(tx, y - 52 - hash(g.id+k)*12); ctx.quadraticCurveTo(tx + 12, y - 30, tx + 7, y - 8); ctx.lineTo(tx - 7, y - 8); ctx.quadraticCurveTo(tx - 12, y - 30, tx, y - 52 - hash(g.id+k)*12); ctx.fill(); }
   // gate
-  ctx.fillStyle = '#8a5a3c'; ctx.fillRect(x-30, y-34, 5, 30); ctx.fillRect(x+25, y-34, 5, 30);
-  ctx.fillStyle = '#b5523f'; rr(x-38, y-44, 76, 12, 6); ctx.fill();
-  // stones
-  ms.slice(0,5).forEach((m, k) => { const sx = x - 18 + k*12; ctx.fillStyle = '#c8ccd6'; rr(sx-4, y-14, 9, 13, 4); ctx.fill(); });
-  if (lit) add(() => { glow(x-10, y-12, 60, '255,196,107', .35 + .08*Math.sin(t*.004 + i)); });
-  // name pill
-  ctx.font = `18px ${CUTE}`; const name = gardenTitle(gd), tw = ctx.measureText(name).width;
-  ctx.fillStyle = 'rgba(38,44,85,.9)'; rr(x - tw/2 - 12, y + 30, tw + 24, 28, 14); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,226,176,.55)'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = '#ffe2b0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(name, x, y + 45);
-  if (people){ ctx.fillStyle = '#ffc46b'; ctx.beginPath(); ctx.arc(x + 70, y - 30, 13, 0, 7); ctx.fill(); ctx.fillStyle = '#2a2420'; ctx.font = `14px ${CUTE}`; ctx.fillText(people, x + 70, y - 29); }
+  ctx.fillStyle = '#121a20'; ctx.fillRect(x - 20, y - 34, 4, 30); ctx.fillRect(x + 16, y - 34, 4, 30);
+  ctx.beginPath(); ctx.moveTo(x - 30, y - 34); ctx.quadraticCurveTo(x, y - 40, x + 30, y - 34); ctx.lineTo(x + 24, y - 42); ctx.lineTo(x - 24, y - 42); ctx.fill();
+  ms.slice(0, 5).forEach((m, k) => { ctx.fillStyle = '#7c8580'; rr(ctx, x - 14 + k*8 - 3, y - 14, 6, 10, 2); ctx.fill(); });
+  add(() => { glow(x - 18, y - 22, 26, '242,140,70', .25); glow(x + 18, y - 22, 26, '242,140,70', .25); if (lit) glow(x, y - 10, 64, '242,170,80', .28 + .06*Math.sin(t*.004 + x)); });
+  ctx.font = `17px ${CUTE}`; const name = gardenTitle(g), tw = ctx.measureText(name).width + 20;
+  ctx.fillStyle = 'rgba(11,16,24,.82)'; rr(ctx, x - tw/2, y + 26, tw, 26, 3); ctx.fill(); ctx.strokeStyle = 'rgba(242,179,91,.45)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = '#efe6d2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(name, x, y + 40);
+  if (people){ ctx.fillStyle = '#f2b35b'; ctx.beginPath(); ctx.arc(x + 62, y - 30, 11, 0, 7); ctx.fill(); ctx.fillStyle = '#231d17'; ctx.font = `13px ${CUTE}`; ctx.fillText(people, x + 62, y - 29); }
 }
-function drawEmptyIslet(x, y, t){
-  ctx.setLineDash([8,8]); ctx.strokeStyle = 'rgba(255,226,176,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, 84, 30, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = 'rgba(255,226,176,.08)'; ctx.fill();
-  ctx.fillStyle = '#ffe2b0'; ctx.font = `20px ${CUTE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(D.gardens.length ? '＋ 建一座园子' : '＋ 建第一座园子', x, y + Math.sin(t*.003)*2);
+function drawEmptyMark(x, y, t, reg){
+  ctx.setLineDash([5,7]); ctx.strokeStyle = 'rgba(239,230,210,.28)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, y, 52, 16, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(239,230,210,.5)'; ctx.font = `15px ${CUTE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('＋ 在此立碑', x, y + Math.sin(t*.002 + x)*1.5);
 }
-function drawLotus(x, y, s, t, seed){
-  add(() => glow(x, y-6*s, 26*s, '255,190,110', .45));
-  ctx.fillStyle = '#f6a8a0';
-  for (let k = -2; k <= 2; k++){ ctx.beginPath(); ctx.ellipse(x + k*4.5*s, y - 2*s - (2-Math.abs(k))*1.5*s, 4*s, 8*s, k*.35, 0, 7); ctx.fill(); }
-  ctx.fillStyle = '#ffd6cf'; ctx.beginPath(); ctx.ellipse(x, y-6*s, 3.5*s, 7*s, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#fff1c9'; ctx.beginPath(); ctx.ellipse(x, y-14*s, 1.8*s, 3.2*s*(1+.1*Math.sin(t*.02+seed*9)), 0, 0, 7); ctx.fill();
+function drawLotus(x, y, t, seed){
+  add(() => glow(x, y - 6, 24, '255,180,100', .42));
+  ctx.fillStyle = '#d98a86'; for (let k = -2; k <= 2; k++){ ctx.beginPath(); ctx.ellipse(x + k*4.2, y - 2 - (2 - Math.abs(k))*1.4, 3.6, 7.5, k*.35, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#f1c2bb'; ctx.beginPath(); ctx.ellipse(x, y - 6, 3.2, 6.5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff1c9'; ctx.beginPath(); ctx.ellipse(x, y - 13, 1.7, 3*(1 + .1*Math.sin(t*.02 + seed*9)), 0, 0, 7); ctx.fill();
 }
 
 /* ===================== GARDEN ===================== */
-const GATE = 150, TREE = 330, FIRST = 520, GAP = 210;
+const GATE = 160, TREE = 350, FIRST = 560, GAP = 230;
 let GY = 0, camX = 0;
 const P = { x: 90, vx: 0, face: 1, walk: 0, kneel: 0, kneelT: 0, target: null, pending: null };
-const spirit = { x: 60, y: 0 };
-const cat = { x: 260, face: 1, mode: 'sit', t: 0 };
+const cat = { x: 260, face: 1, mode: 'sit' };
 const input = { l:false, r:false };
-let near = null, rising = null, particles = [];
-const DECOR = {
-  pine:{name:'松树'}, osmanthus:{name:'桂花树'}, sakura:{name:'樱花树'}, lamp:{name:'石灯笼'}, bench:{name:'长椅'}, flowers:{name:'花丛'}, cat:{name:'小猫'}
-};
+let near = null, rising = null, particles = [], weather = [], sweepFx = null;
+const DECOR = { pine:'松树', osmanthus:'桂花树', sakura:'樱花树', willow:'柳树', lamp:'石灯笼', bench:'长椅', flowers:'花丛', cat:'小猫' };
 function slotX(i){ return FIRST + i*GAP*U; }
-function gardenW(){ const g = gardenOf(G.gid); const n = memorialsOf(G.gid).length; let w = slotX(n) + 220*U; if (g && g.decor) for (const d of g.decor) w = Math.max(w, d.x + 160); return Math.max(w, W); }
+function gardenW(){ const g = gardenOf(G.gid); let w = slotX(memorialsOf(G.gid).length) + 240*U; if (g && g.decor) for (const d of g.decor) w = Math.max(w, d.x + 160); return Math.max(w, W); }
 
 function drawGarden(t){
-  GY = Math.round(H * .70);
+  GY = Math.round(H * .72);
   const g = gardenOf(G.gid); if (!g) return;
-  const ms = memorialsOf(G.gid), GW = gardenW();
+  const ms = memorialsOf(G.gid), ssn = season(), qm = isQingming();
   // sky
-  const sk = ctx.createLinearGradient(0,0,0,GY); sk.addColorStop(0,'#171a3d'); sk.addColorStop(.6,'#2a2d5e'); sk.addColorStop(1,'#46457a'); ctx.fillStyle = sk; ctx.fillRect(0,0,W,GY+2);
-  for (const s of STARS){ const a = .35 + .65*(.5+.5*Math.sin(t*.0015 + s.p)); ctx.fillStyle = `rgba(255,246,220,${a*.85})`; const x = ((s.x*W*1.5 - camX*.04) % (W*1.5) + W*1.5) % (W*1.5); ctx.fillRect(x, s.y*GY, s.r, s.r); }
-  const mx = W*.8 - camX*.03, my = GY*.2;
-  add(() => glow(mx, my, 110*U, '255,240,200', .18));
-  ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.arc(mx, my, 28*U, 0, 7); ctx.fill();
-  // soft round hills
-  hills(.15, GY - 70*U, '#33356a', 260, 90);
-  hills(.4, GY - 20*U, '#2d3b5c', 170, 60);
-  // hedge row
-  ctx.fillStyle = '#2b4a4a';
-  for (let x = -((camX*.85) % 60) - 60; x < W + 60; x += 60){ ctx.beginPath(); ctx.arc(x, GY - 6*U, 34*U, Math.PI, 0); ctx.fill(); }
+  const sk = ctx.createLinearGradient(0,0,0,GY);
+  if (qm){ sk.addColorStop(0,'#0e141d'); sk.addColorStop(.6,'#1a2531'); sk.addColorStop(1,'#26323c'); }
+  else { sk.addColorStop(0,'#070b14'); sk.addColorStop(.55,'#101a2b'); sk.addColorStop(1,'#1f2e3d'); }
+  ctx.fillStyle = sk; ctx.fillRect(0,0,W,GY+2);
+  if (!qm){
+    for (const s of STARS){ const a = .35 + .65*(.5+.5*Math.sin(t*.0012 + s.p)); ctx.fillStyle = `rgba(230,236,245,${a*.8})`; const x = ((s.x*W*1.6 - camX*.03) % (W*1.6) + W*1.6) % (W*1.6); ctx.fillRect(x, s.y*H, s.r, s.r); }
+    const mx = W*.78 - camX*.02, my = H*.16, mr = 24*U + 8;
+    add(() => glow(mx, my, mr*5, '240,232,210', .16)); ctx.fillStyle = '#efe7d3'; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(16,26,43,.16)'; ctx.beginPath(); ctx.arc(mx - mr*.3, my - mr*.2, mr*.22, 0, 7); ctx.arc(mx + mr*.25, my + mr*.3, mr*.15, 0, 7); ctx.fill();
+  } else { ctx.fillStyle = 'rgba(200,210,220,.05)'; for (let k = 0; k < 4; k++){ ctx.beginPath(); ctx.ellipse(((k*400 - camX*.05) % (W + 400) + W + 400) % (W + 400) - 200, H*.12 + k*14, 260, 40, 0, 0, 7); ctx.fill(); } }
+  ridge(FAR, .12, GY - 40*U, '#16212e', 160);
+  mist(GY - 70*U, qm ? .16 : .1);
+  ridge(MID, .35, GY - 6*U, '#121b22', 110);
+  drawTrees(ssn);
+  mist(GY, qm ? .12 : .08);
   // ground
-  const gg = ctx.createLinearGradient(0,GY,0,H); gg.addColorStop(0,'#3b5c55'); gg.addColorStop(1,'#1d2e33'); ctx.fillStyle = gg; ctx.fillRect(0,GY,W,H-GY);
-  ctx.fillStyle = 'rgba(255,240,210,.08)';
-  for (let x = Math.floor(camX/52)*52 - 52; x < camX + W + 52; x += 52){ ctx.beginPath(); ctx.ellipse(x - camX, GY + 30*U, 20*U, 7*U, 0, 0, 7); ctx.fill(); }
-
-  // world objects sorted by depth (all on one line, so draw in order)
-  drawGate(GATE - camX, g, t);
-  drawTree(TREE - camX, t, notesOf(G.gid).length, near && near.type === 'tree');
-  for (const d of (g.decor || [])) drawDecor(d, d.x - camX, t);
-  ms.forEach((m, i) => drawStone(m, slotX(i) - camX, t, near && near.type === 'stone' && near.m.id === m.id));
+  const gg = ctx.createLinearGradient(0, GY, 0, H); gg.addColorStop(0, ssn === 'winter' ? '#2a3436' : '#1a2420'); gg.addColorStop(1, '#0a0f0e'); ctx.fillStyle = gg; ctx.fillRect(0, GY, W, H - GY);
+  if (ssn === 'winter'){ ctx.fillStyle = 'rgba(220,228,236,.10)'; ctx.fillRect(0, GY, W, 26*U); }
+  ctx.fillStyle = 'rgba(120,130,125,.10)'; const pw = 46*U;
+  for (let x = Math.floor(camX/pw)*pw - pw; x < camX + W + pw; x += pw){ ctx.beginPath(); ctx.ellipse(x - camX, GY + 22*U + Math.sin(x*.37)*3*U, pw*.42, 7*U, 0, 0, 7); ctx.fill(); }
+  grass(false, ssn);
+  drawGate(GATE - camX, g, t, ssn, qm);
+  drawTree(TREE - camX, t, notesOf(G.gid).length, near && near.type === 'tree', ssn);
+  for (const d of (g.decor || [])) drawDecor(d, d.x - camX, t, ssn);
+  ms.forEach((m, i) => drawStone(m, slotX(i) - camX, t, near && near.type === 'stone' && near.m.id === m.id, ssn));
   drawSlot(slotX(ms.length) - camX, t, near && near.type === 'slot');
-  // other visitors
-  for (const p of G.peers){ if (p.sameTab || !p.presence || typeof p.presence.x !== 'number') continue; drawChibi(p.presence.x - camX, t, { face: p.presence.f || 1, kneel: p.presence.k || 0, walk: p.presence.w || 0, moving: !!p.presence.m, color: peerColor(p), name: G.names[p.by] || '一位访客', lamp: true }); }
-  if (g.decor && g.decor.some(d => d.t === 'cat')) drawCat(t);
-  drawSpirit(t);
-  drawChibi(P.x - camX, t, { face: P.face, kneel: P.kneel, walk: P.walk, moving: Math.abs(P.vx) > 5, color: '#e9a0a0', lamp: true, me: true });
+  for (const p of G.peers){ if (p.sameTab || !p.presence || typeof p.presence.x !== 'number') continue;
+    drawFigure(p.presence.x - camX, t, { face: p.presence.f || 1, kneel: p.presence.k || 0, walk: p.presence.w || 0, moving: !!p.presence.m, robe: peerRobe(p), name: G.names[p.by] || '一位访客' }); }
+  if ((g.decor || []).some(d => d.t === 'cat')) drawCat(t);
+  drawFigure(P.x - camX, t, { face: P.face, kneel: P.kneel, walk: P.walk, moving: Math.abs(P.vx) > 5, robe: '#3d4a5c', me: true });
   drawParticles();
-  // fireflies
-  add(() => { for (let k = 0; k < 18; k++){ const fx = ((k*233 + Math.sin(t*.0004+k)*80 - camX*.9) % (W+200) + W+200) % (W+200) - 100, fy = GY*.55 + Math.sin(t*.001 + k*2)*GY*.2; const a = .5+.5*Math.sin(t*.003+k); glow(fx, fy, 10, '230,250,160', a*.5); } });
-  // foreground grass tufts
-  ctx.fillStyle = '#14222a';
-  for (let x = -((camX*1.2) % 90) - 90; x < W + 90; x += 90){ ctx.beginPath(); ctx.arc(x, H + 10, 40*U, Math.PI, 0); ctx.fill(); }
-  const v = ctx.createRadialGradient(W/2, H*.55, Math.min(W,H)*.4, W/2, H*.55, Math.max(W,H)*.85); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(8,8,24,.45)'); ctx.fillStyle = v; ctx.fillRect(0,0,W,H);
-  if (G.tending){ ctx.fillStyle = 'rgba(255,226,176,.08)'; ctx.fillRect(0,0,W,H); }
+  if (ssn !== 'winter' && !qm) add(() => { for (let k = 0; k < (ssn === 'summer' ? 30 : 16); k++){ const fx = ((k*233 + Math.sin(t*.0004 + k)*80 - camX*.9) % (W + 200) + W + 200) % (W + 200) - 100, fy = H*.35 + Math.sin(t*.0011 + k*2)*H*.15 + (k%5)*H*.04; const a = .5 + .5*Math.sin(t*.003 + k); glow(fx, fy, 9, '220,240,150', a*.55); } });
+  grass(true, ssn);
+  const v = ctx.createRadialGradient(W/2, H*.55, Math.min(W,H)*.35, W/2, H*.55, Math.max(W,H)*.8); v.addColorStop(0,'rgba(0,0,0,0)'); v.addColorStop(1,'rgba(0,0,0,.48)'); ctx.fillStyle = v; ctx.fillRect(0,0,W,H);
+  drawWeather(t, 'garden');
+  if (G.tending){ ctx.fillStyle = 'rgba(242,179,91,.05)'; ctx.fillRect(0,0,W,H); }
 }
-function hills(par, base, color, step, amp){
-  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, GY+2);
-  const off = camX*par;
-  for (let x = -step; x < W + step; x += step){ const wx = Math.floor((x + off)/step), hx = wx*step - off; const hh = amp*(.5 + hash('h'+color+wx)*.8)*U; ctx.quadraticCurveTo(hx + step/2, base - hh*2, hx + step, base); }
-  ctx.lineTo(W + step, GY+2); ctx.closePath(); ctx.fill();
+function ridge(layer, par, baseY, color, step){
+  ctx.fillStyle = color; ctx.beginPath(); const off = camX*par, span = layer.length*step; ctx.moveTo(0, GY + 2);
+  for (let x = -step; x <= W + step; x += step/2){ const wx = ((x + off) % span + span) % span, i = Math.floor(wx/step), f = (wx % step)/step; const a = layer[i % layer.length].h, b = layer[(i+1) % layer.length].h; ctx.lineTo(x, baseY - (a + (b - a)*(.5 - Math.cos(f*Math.PI)/2))*H); }
+  ctx.lineTo(W + step, GY + 2); ctx.closePath(); ctx.fill();
 }
-function drawGate(x, g, t){
-  if (x < -200 || x > W + 200) return;
-  const b = GY + 8*U, w = 150*U, hh = 150*U;
-  ctx.fillStyle = '#7a4e36'; rr(x - w/2, b - hh, 14*U, hh, 6*U); ctx.fill(); rr(x + w/2 - 14*U, b - hh, 14*U, hh, 6*U); ctx.fill();
-  ctx.fillStyle = '#b5523f'; rr(x - w/2 - 24*U, b - hh - 24*U, w + 48*U, 22*U, 11*U); ctx.fill();
-  ctx.fillStyle = '#933f31'; rr(x - w/2 - 8*U, b - hh + 4*U, w + 16*U, 10*U, 5*U); ctx.fill();
-  const name = gardenTitle(g); ctx.font = `${16*U}px ${CUTE}`; const tw = Math.max(ctx.measureText(name).width + 22*U, 70*U);
-  ctx.fillStyle = '#3a2a20'; rr(x - tw/2, b - hh + 18*U, tw, 30*U, 8*U); ctx.fill();
-  ctx.fillStyle = '#ffd98f'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(name, x, b - hh + 34*U);
-  for (const lx of [x - w/2 + 7*U, x + w/2 - 7*U]){ const ly = b - hh + 64*U + Math.sin(t*.002 + lx)*2;
-    ctx.fillStyle = '#e4583e'; ctx.beginPath(); ctx.ellipse(lx, ly, 11*U, 13*U, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#ffcf6b'; rr(lx - 6*U, ly + 11*U, 12*U, 4*U, 2); ctx.fill();
-    add(() => glow(lx, ly, 70*U, '255,150,90', .3)); }
+function mist(y, a){ const g = ctx.createLinearGradient(0, y - 40*U, 0, y + 30*U); g.addColorStop(0,'rgba(160,180,200,0)'); g.addColorStop(.6,`rgba(160,180,200,${a})`); g.addColorStop(1,'rgba(160,180,200,0)'); ctx.fillStyle = g; ctx.fillRect(0, y - 40*U, W, 70*U); }
+function drawTrees(ssn){
+  const span = TREES.length*150;
+  for (const tr of TREES){ const x = ((tr.x - camX*.7) % span + span) % span - 100; if (x < -120 || x > W + 120) continue;
+    const hh = tr.h*190*U, w = tr.w*26*U, b = GY - 6*U; ctx.fillStyle = '#0e1820';
+    if (tr.kind === 'cypress'){ ctx.beginPath(); ctx.moveTo(x, b - hh); ctx.quadraticCurveTo(x + w, b - hh*.55, x + w*.55, b); ctx.lineTo(x - w*.55, b); ctx.quadraticCurveTo(x - w, b - hh*.55, x, b - hh); ctx.fill();
+      if (ssn === 'winter'){ ctx.fillStyle = 'rgba(210,220,230,.18)'; ctx.beginPath(); ctx.moveTo(x, b - hh); ctx.quadraticCurveTo(x + w*.5, b - hh*.8, x + w*.3, b - hh*.7); ctx.lineTo(x - w*.3, b - hh*.7); ctx.quadraticCurveTo(x - w*.5, b - hh*.8, x, b - hh); ctx.fill(); } }
+    else { ctx.fillRect(x - 2*U, b - hh*.8, 4*U, hh*.8); for (let k = 0; k < 4; k++){ ctx.beginPath(); ctx.ellipse(x + (k%2 ? 6 : -6)*U, b - hh*(.35 + k*.17), w*(2.1 - k*.4), 9*U, 0, 0, 7); ctx.fill(); } } }
 }
-function drawTree(x, t, n, hi){
-  if (x < -250 || x > W + 250) return;
-  const b = GY + 8*U;
-  ctx.fillStyle = '#5b3d2e'; rr(x - 9*U, b - 130*U, 18*U, 130*U, 8*U); ctx.fill();
-  const crowns = [[0,-170,74],[-56,-140,52],[58,-138,54],[-24,-200,50],[34,-196,46]];
-  ctx.fillStyle = hi ? '#4f8f78' : '#3f7a66';
-  for (const [dx,dy,r] of crowns){ ctx.beginPath(); ctx.arc(x + dx*U, b + dy*U, r*U, 0, 7); ctx.fill(); }
-  ctx.fillStyle = 'rgba(255,255,255,.07)';
-  for (const [dx,dy,r] of crowns){ ctx.beginPath(); ctx.arc(x + dx*U - r*U*.25, b + dy*U - r*U*.3, r*U*.45, 0, 7); ctx.fill(); }
-  // paper notes hanging from the branches
-  const cols = ['#fff6dc','#fde1dc','#e2f1e8'], k = Math.min(n, 24);
-  for (let i = 0; i < k; i++){ const a = hash('n'+i), nx = x + (a - .5)*190*U, ny = b - 150*U + hash('m'+i)*80*U, sw = Math.sin(t*.002 + i)*.12;
-    ctx.save(); ctx.translate(nx, ny); ctx.rotate(sw); ctx.strokeStyle = '#c9a77a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0,-8*U); ctx.lineTo(0,0); ctx.stroke();
-    ctx.fillStyle = cols[i%3]; rr(-4*U, 0, 8*U, 18*U, 2); ctx.fill(); ctx.restore(); }
-  ctx.fillStyle = 'rgba(38,44,85,.85)'; ctx.font = `${13*U}px ${CUTE}`; const label = '思念树'; const tw = ctx.measureText(label).width + 16*U;
-  rr(x - tw/2, b - 26*U, tw, 22*U, 11*U); ctx.fill(); ctx.fillStyle = '#ffe2b0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, x, b - 15*U);
+function grass(front, ssn){
+  const span = GRASS.length*13, par = front ? 1.25 : 1;
+  ctx.strokeStyle = front ? '#070b0a' : (ssn === 'autumn' ? '#2e2a1d' : ssn === 'winter' ? '#2a3234' : '#1d2a24'); ctx.lineWidth = front ? 2 : 1.2; ctx.beginPath();
+  for (const gr of GRASS){ const x = ((gr.x - camX*par) % span + span) % span - 20; if (x < -20 || x > W + 20) continue; const y = front ? H + 4 : GY + 2, hh = gr.h*U*(front ? 2.4 : 1)*(ssn === 'winter' ? .6 : 1); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + gr.lean*U, y - hh*.6, x + gr.lean*1.8*U, y - hh); }
+  ctx.stroke();
 }
-function stonePath(x, b, w, hh){ ctx.beginPath(); ctx.moveTo(x - w/2, b); ctx.lineTo(x - w/2, b - hh + w/2); ctx.arc(x, b - hh + w/2, w/2, Math.PI, 0); ctx.lineTo(x + w/2, b); ctx.closePath(); }
-function drawStone(m, x, t, hi){
+function drawGate(x, g, t, ssn, qm){
+  if (x < -300 || x > W + 300) return;
+  const b = GY + 4*U, w = 196*U, hh = 186*U;
+  ctx.fillStyle = '#121a20';
+  ctx.fillRect(x - w/2, b - hh, 14*U, hh); ctx.fillRect(x + w/2 - 14*U, b - hh, 14*U, hh);
+  ctx.fillRect(x - w/2 - 10*U, b - hh + 10*U, w + 20*U, 10*U);
+  ctx.beginPath(); ctx.moveTo(x - w/2 - 34*U, b - hh - 4*U); ctx.quadraticCurveTo(x, b - hh - 20*U, x + w/2 + 34*U, b - hh - 4*U); ctx.lineTo(x + w/2 + 10*U, b - hh - 26*U); ctx.lineTo(x - w/2 - 10*U, b - hh - 26*U); ctx.closePath(); ctx.fill();
+  if (ssn === 'winter'){ ctx.fillStyle = 'rgba(225,232,240,.6)'; ctx.beginPath(); ctx.moveTo(x - w/2 - 10*U, b - hh - 26*U); ctx.lineTo(x + w/2 + 10*U, b - hh - 26*U); ctx.lineTo(x + w/2 + 4*U, b - hh - 31*U); ctx.lineTo(x - w/2 - 4*U, b - hh - 31*U); ctx.fill(); }
+  const name = gardenTitle(g); ctx.font = `${17*U}px ${CUTE}`; const pw = Math.max(74*U, ctx.measureText(name).width + 26*U), ph = 30*U;
+  ctx.fillStyle = '#2a1d14'; ctx.fillRect(x - pw/2, b - hh + 24*U, pw, ph); ctx.strokeStyle = '#8c6a3d'; ctx.lineWidth = 1.5; ctx.strokeRect(x - pw/2 + 3, b - hh + 24*U + 3, pw - 6, ph - 6);
+  ctx.fillStyle = '#e6c48a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(name, x, b - hh + 24*U + ph/2 + 1);
+  for (const lx of [x - w/2 + 7*U, x + w/2 - 7*U]){ const ly = b - hh + 48*U + Math.sin(t*.002 + lx)*1.5;
+    ctx.strokeStyle = '#121a20'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx, b - hh + 20*U); ctx.lineTo(lx, ly - 10*U); ctx.stroke();
+    ctx.fillStyle = '#b8402c'; ctx.beginPath(); ctx.ellipse(lx, ly, 9*U, 12*U, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#e8b04f'; ctx.fillRect(lx - 5*U, ly + 11*U, 10*U, 3*U);
+    add(() => glow(lx, ly, 70*U, '242,140,70', .28)); }
+  if (qm){ // willow sprigs tucked on the gate for 清明
+    ctx.strokeStyle = '#6f9a5a'; ctx.lineWidth = 1.4;
+    for (const sx of [x - w/2 + 7*U, x + w/2 - 7*U]) for (let j = -3; j <= 3; j++){ ctx.beginPath(); ctx.moveTo(sx, b - hh + 2*U); ctx.quadraticCurveTo(sx + j*5*U, b - hh + 14*U, sx + j*6*U + Math.sin(t*.0015 + j)*2, b - hh + (40 + Math.abs(j)*4)*U); ctx.stroke(); } }
+}
+function drawTree(x, t, n, hi, ssn){
+  if (x < -260 || x > W + 260) return;
+  const b = GY + 6*U;
+  ctx.fillStyle = '#1b1612'; ctx.beginPath(); ctx.moveTo(x - 10*U, b); ctx.quadraticCurveTo(x - 4*U, b - 80*U, x - 2*U, b - 140*U); ctx.lineTo(x + 6*U, b - 140*U); ctx.quadraticCurveTo(x + 6*U, b - 80*U, x + 12*U, b); ctx.fill();
+  const crown = ssn === 'autumn' ? '#3a2c1c' : ssn === 'winter' ? '#1a2424' : hi ? '#1f3530' : '#172a26';
+  const blobs = [[0,-178,70],[-58,-148,50],[60,-146,52],[-26,-208,46],[34,-204,44]];
+  ctx.fillStyle = crown; for (const [dx,dy,r] of blobs){ ctx.beginPath(); ctx.arc(x + dx*U, b + dy*U, r*U, 0, 7); ctx.fill(); }
+  if (ssn === 'winter'){ ctx.fillStyle = 'rgba(220,228,236,.22)'; for (const [dx,dy,r] of blobs){ ctx.beginPath(); ctx.arc(x + dx*U, b + dy*U - r*U*.55, r*U*.55, Math.PI, 0); ctx.fill(); } }
+  if (ssn === 'spring'){ ctx.fillStyle = 'rgba(232,180,190,.55)'; for (let k = 0; k < 26; k++) { ctx.beginPath(); ctx.arc(x + (hash('sp'+k) - .5)*170*U, b - 140*U - hash('sq'+k)*90*U, 2.6*U, 0, 7); ctx.fill(); } }
+  const cols = ['#efe6d2','#ead7cf','#dfe5d8'], k = Math.min(n, 26);
+  for (let i = 0; i < k; i++){ const nx = x + (hash('n'+i) - .5)*180*U, ny = b - 150*U + hash('m'+i)*80*U, sw = Math.sin(t*.002 + i)*.12;
+    ctx.save(); ctx.translate(nx, ny); ctx.rotate(sw); ctx.strokeStyle = '#8a7356'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -8*U); ctx.lineTo(0, 0); ctx.stroke(); ctx.fillStyle = cols[i%3]; ctx.fillRect(-3.5*U, 0, 7*U, 17*U); ctx.restore(); }
+  if (hi) add(() => glow(x, b - 160*U, 140*U, '242,190,120', .08));
+  ctx.font = `${13*U}px ${CUTE}`; const label = '思念树', tw = ctx.measureText(label).width + 16*U;
+  ctx.fillStyle = 'rgba(11,16,24,.8)'; ctx.fillRect(x - tw/2, b - 24*U, tw, 20*U); ctx.fillStyle = '#e6d3ad'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, x, b - 14*U);
+}
+function stoneShape(x, b, w, hh){ ctx.beginPath(); ctx.moveTo(x - w/2, b); ctx.lineTo(x - w/2, b - hh + w*.42); ctx.quadraticCurveTo(x - w/2, b - hh, x, b - hh); ctx.quadraticCurveTo(x + w/2, b - hh, x + w/2, b - hh + w*.42); ctx.lineTo(x + w/2, b); ctx.closePath(); }
+function drawStone(m, x, t, hi, ssn){
   if (x < -160 || x > W + 160) return;
-  const b = GY + 6*U, w = 82*U, hh = 132*U;
+  const b = GY + 6*U, w = 78*U, hh = 128*U;
   let lift = 0;
-  if (rising && rising.id === m.id){ const p = Math.min(1, (t - rising.t)/1500); lift = (1 - p*p*(3-2*p))*(hh + 30*U); if (p >= 1) rising = null; if (Math.random() < .5) particles.push({k:'dust', x: x + camX + (Math.random()-.5)*w, y: b, vx:(Math.random()-.5)*30, vy:-20-Math.random()*20, life:1}); }
+  if (rising && rising.id === m.id){ const p = Math.min(1, (t - rising.t)/1600); lift = (1 - p*p*(3 - 2*p))*(hh + 20*U); if (p >= 1) rising = null; if (Math.random() < .5) particles.push({k:'dust', x: x + camX + (Math.random() - .5)*w, y: b, vx:(Math.random() - .5)*20, vy:-10 - Math.random()*20, life:1}); }
   ctx.save(); ctx.beginPath(); ctx.rect(x - w, 0, w*2, b + 1); ctx.clip(); ctx.translate(0, lift);
-  ctx.fillStyle = '#5e5a66'; rr(x - w/2 - 12*U, b - 14*U, w + 24*U, 16*U, 8*U); ctx.fill();
-  const sg = ctx.createLinearGradient(x - w/2, 0, x + w/2, 0); sg.addColorStop(0, hi ? '#c4c8d6' : '#a9adbd'); sg.addColorStop(.5, hi ? '#dfe2ec' : '#c3c7d4'); sg.addColorStop(1, hi ? '#a6aabb' : '#8d91a3');
-  stonePath(x, b - 12*U, w, hh); ctx.fillStyle = sg; ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(x - w*.22, b - 12*U - hh + w*.42, w*.12, w*.2, -.5, 0, 7); ctx.fill();
-  ctx.fillStyle = 'rgba(120,170,120,.35)'; ctx.beginPath(); ctx.ellipse(x + w*.3, b - 16*U, 14*U, 6*U, 0, 0, 7); ctx.fill();
-  const chars = [...m.name].slice(0,6), area = hh - 54*U, fs = Math.min(19*U, area/chars.length*.92);
-  ctx.font = `900 ${fs}px ${ENG}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const top = b - 12*U - hh + 40*U + (area - fs*chars.length*1.06)/2;
-  chars.forEach((c, i) => { const yy = top + fs*1.06*(i + .5); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillText(c, x + .8, yy + .8); ctx.fillStyle = '#4b4757'; ctx.fillText(c, x, yy); });
+  ctx.fillStyle = '#2b3330'; ctx.fillRect(x - w/2 - 10*U, b - 12*U, w + 20*U, 12*U);
+  const g = ctx.createLinearGradient(x - w/2, 0, x + w/2, 0);
+  g.addColorStop(0, hi ? '#8d9590' : '#6c7470'); g.addColorStop(.45, hi ? '#a9b0aa' : '#858c87'); g.addColorStop(1, hi ? '#6f7772' : '#555c58');
+  stoneShape(x, b - 12*U, w, hh); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(20,24,22,.6)'; ctx.lineWidth = 1; ctx.stroke();
+  if (ssn === 'winter'){ ctx.fillStyle = 'rgba(232,238,244,.75)'; ctx.beginPath(); ctx.moveTo(x - w*.42, b - 12*U - hh + w*.30); ctx.quadraticCurveTo(x - w*.38, b - 12*U - hh - 3*U, x, b - 12*U - hh - 4*U); ctx.quadraticCurveTo(x + w*.38, b - 12*U - hh - 3*U, x + w*.42, b - 12*U - hh + w*.30); ctx.quadraticCurveTo(x, b - 12*U - hh + w*.18, x - w*.42, b - 12*U - hh + w*.30); ctx.fill(); }
+  ctx.fillStyle = 'rgba(30,34,32,.18)'; ctx.fillRect(x - w*.3, b - 12*U - hh + 30*U, w*.6, hh - 44*U);
+  const chars = [...m.name].slice(0, 8), area = hh - 52*U, fs = Math.min(18*U, area/chars.length*.92);
+  ctx.fillStyle = '#e9e2cf'; ctx.font = `600 ${fs}px ${ENG}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const top = b - 12*U - hh + 36*U + (area - fs*chars.length*1.05)/2; chars.forEach((c, i) => ctx.fillText(c, x, top + fs*1.05*(i + .5)));
+  const yb = yearOf(m.born), yd = yearOf(m.died);
+  if (yb || yd){ ctx.fillStyle = 'rgba(220,214,196,.75)'; ctx.font = `${9*U}px ${ENG}`; ctx.fillText((yb || '?') + ' — ' + (yd || '?'), x, b - 6*U); }
   ctx.restore();
   if (lift > 0) return;
-  const tl = tally(m.id), fy = b + 12*U;
-  for (let i = 0; i < Math.min(tl.flowers, 6); i++) drawMum(x + 22*U + i*8*U, fy + (i%2)*3*U, i);
-  ctx.fillStyle = '#6b5a49'; rr(x - 10*U, fy - 7*U, 20*U, 10*U, 4*U); ctx.fill();
-  if (tl.incense){ for (let k = -1; k <= 1; k++){ ctx.strokeStyle = '#a04a33'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x + k*3*U, fy - 7*U); ctx.lineTo(x + k*4*U, fy - 22*U); ctx.stroke(); }
-    if (Math.random() < .1) particles.push({k:'smoke', x: x + camX, y: fy - 24*U, vx:0, vy:-14, life:1, ph:Math.random()*6}); }
-  for (let i = 0; i < Math.min(tl.lit, 5); i++) drawCandle(x - 22*U - i*9*U, fy + (i%2)*2*U, t, i);
-  if (tl.lit) add(() => glow(x - 26*U, fy - 24*U, (60 + tl.lit*12)*U, '255,190,100', .2));
-  if (hi) add(() => glow(x, b - hh*.5, 120*U, '255,220,160', .12));
+  const tl = tally(m.id), fy = b + 10*U;
+  for (let i = 0; i < Math.min(tl.flowers, 7); i++) drawMum(x + 18*U + i*7*U, fy + (i%2)*3*U, i);
+  ctx.fillStyle = '#3b2f24'; ctx.beginPath(); ctx.ellipse(x, fy + 2*U, 10*U, 4*U, 0, 0, 7); ctx.fill(); ctx.fillRect(x - 9*U, fy - 4*U, 18*U, 6*U);
+  if (tl.incense){ for (let k = -1; k <= 1; k++){ ctx.strokeStyle = '#8a3a26'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x + k*3*U, fy - 4*U); ctx.lineTo(x + k*4*U, fy - 20*U); ctx.stroke(); ctx.fillStyle = '#ff9a4a'; ctx.fillRect(x + k*4*U - 1, fy - 21*U, 2, 2); }
+    if (Math.random() < .12) particles.push({k:'smoke', x: x + camX + (Math.random() - .5)*6*U, y: fy - 22*U, vx:0, vy:-12, life:1, ph:Math.random()*6}); }
+  const nc = Math.min(tl.lit, 6); for (let i = 0; i < nc; i++) drawCandle(x - 18*U - i*8*U, fy + (i%2)*2*U, t, i);
+  if (nc) add(() => glow(x - 22*U, fy - 30*U, (70 + nc*14)*U, '242,170,80', .16 + nc*.03));
+  // fallen leaves when no one has come for a while
+  const lv = leafLevel(m), sw = sweepFx && sweepFx.id === m.id ? Math.max(0, 1 - (t - sweepFx.t)/900) : 1;
+  if (lv && sw > 0){ const n = lv === 1 ? 7 : 16; for (let i = 0; i < n; i++){ const lx = x + (hash(m.id + 'lf' + i) - .5)*(w + 40*U) + (1 - sw)*(i%2 ? 60 : -60)*U, ly = fy - 2*U + hash(m.id + 'ly' + i)*8*U - (1 - sw)*10*U; ctx.globalAlpha = sw; ctx.fillStyle = ['#7a5a2e','#8f6a35','#5e4a2a'][i%3]; ctx.beginPath(); ctx.ellipse(lx, ly, 4*U, 2*U, hash(m.id + 'la' + i)*3, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } }
+  if (hi) add(() => glow(x, b - hh*.5, 120*U, '242,190,120', .12));
 }
-function drawCandle(x, y, t, i){ ctx.fillStyle = '#fff1dc'; rr(x - 3*U, y - 14*U, 6*U, 14*U, 2*U); ctx.fill();
-  const f = 1 + Math.sin(t*.012 + i*1.7)*.12; ctx.fillStyle = '#ffd27a'; ctx.beginPath(); ctx.ellipse(x, y - 19*U, 2.8*U, 5*U*f, 0, 0, 7); ctx.fill();
-  add(() => glow(x, y - 19*U, 18*U, '255,200,110', .55)); }
-function drawMum(x, y, i){ ctx.strokeStyle = '#4c7a5e'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 15*U); ctx.stroke();
-  ctx.fillStyle = i%3 === 2 ? '#ffd86b' : '#fffaf0'; for (let k = 0; k < 7; k++){ const a = k*Math.PI*2/7; ctx.beginPath(); ctx.arc(x + Math.cos(a)*3.2*U, y - 17*U + Math.sin(a)*3.2*U, 2.4*U, 0, 7); ctx.fill(); }
-  ctx.fillStyle = '#e0a93a'; ctx.beginPath(); ctx.arc(x, y - 17*U, 1.8*U, 0, 7); ctx.fill(); }
+function drawCandle(x, y, t, i){ ctx.fillStyle = '#e8dfca'; ctx.fillRect(x - 2.5*U, y - 14*U, 5*U, 14*U); const f = 1 + Math.sin(t*.012 + i*1.7)*.12 + Math.sin(t*.031 + i)*.06;
+  ctx.fillStyle = '#ffd88a'; ctx.beginPath(); ctx.ellipse(x, y - 18*U, 2.4*U, 4.5*U*f, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff6dc'; ctx.beginPath(); ctx.ellipse(x, y - 17*U, 1*U, 2*U*f, 0, 0, 7); ctx.fill();
+  add(() => glow(x, y - 18*U, 18*U, '255,190,90', .5)); }
+function drawMum(x, y, i){ ctx.strokeStyle = '#3d5a45'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (i%2 ? 2 : -2)*U, y - 16*U); ctx.stroke();
+  const cx = x + (i%2 ? 2 : -2)*U, cy = y - 18*U; ctx.fillStyle = i%3 === 2 ? '#f0d36b' : '#f2efe6'; for (let k = 0; k < 8; k++){ const a = k*Math.PI/4; ctx.beginPath(); ctx.ellipse(cx + Math.cos(a)*3*U, cy + Math.sin(a)*3*U, 2.6*U, 1.2*U, a, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#c9a23a'; ctx.beginPath(); ctx.arc(cx, cy, 1.4*U, 0, 7); ctx.fill(); }
 function drawSlot(x, t, hi){
-  if (x < -150 || x > W + 150) return;
-  const b = GY + 8*U;
-  ctx.fillStyle = '#4a3c30'; ctx.beginPath(); ctx.ellipse(x, b, 50*U, 10*U, 0, Math.PI, 0); ctx.fill();
-  ctx.fillStyle = '#7a5a3e'; rr(x + 30*U, b - 66*U, 6*U, 66*U, 3); ctx.fill();
-  ctx.fillStyle = hi ? '#ffd98f' : '#d9b27a'; rr(x + 2*U, b - 80*U, 62*U, 28*U, 8*U); ctx.fill();
-  ctx.fillStyle = '#3a2a20'; ctx.font = `${14*U}px ${CUTE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('在此立碑', x + 33*U, b - 66*U);
-  if (hi) add(() => glow(x, b - 40*U, 100*U, '255,220,160', .12));
+  if (x < -200 || x > W + 200) return;
+  const b = GY + 6*U;
+  ctx.fillStyle = '#2a2a22'; ctx.beginPath(); ctx.ellipse(x, b, 56*U, 10*U, 0, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#4a3523'; ctx.fillRect(x + 40*U, b - 64*U, 5*U, 64*U);
+  ctx.fillStyle = hi ? '#c9a77a' : '#8f7552'; ctx.fillRect(x + 14*U, b - 72*U, 58*U, 26*U);
+  ctx.fillStyle = '#2a1d14'; ctx.font = `${12*U}px ${CUTE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('在此立碑', x + 43*U, b - 59*U);
+  if (hi) add(() => glow(x, b - 40*U, 110*U, '242,190,120', .12));
 }
-function drawDecor(d, x, t){
+function drawDecor(d, x, t, ssn){
   if (x < -150 || x > W + 150) return;
-  const b = GY + 8*U;
-  drawDecorAt(ctx, d.t, x, b, U, t);
-  if (G.tending){ ctx.strokeStyle = 'rgba(246,168,160,.9)'; ctx.setLineDash([5,5]); ctx.lineWidth = 2; rr(x - 40*U, b - 120*U, 80*U, 126*U, 12*U); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = '#f6a8a0'; ctx.beginPath(); ctx.arc(x + 36*U, b - 116*U, 11*U, 0, 7); ctx.fill(); ctx.fillStyle = '#2a2420'; ctx.font = `${14*U}px ${CUTE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('×', x + 36*U, b - 116*U); }
+  const b = GY + 8*U; drawDecorAt(ctx, d.t, x, b, U, t, ssn);
+  if (G.tending){ ctx.strokeStyle = 'rgba(229,154,138,.9)'; ctx.setLineDash([5,5]); ctx.lineWidth = 1.5; ctx.strokeRect(x - 40*U, b - 124*U, 80*U, 128*U); ctx.setLineDash([]);
+    ctx.fillStyle = '#e59a8a'; ctx.beginPath(); ctx.arc(x + 36*U, b - 120*U, 11*U, 0, 7); ctx.fill(); ctx.fillStyle = '#231d17'; ctx.font = `${14*U}px ${CUTE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('×', x + 36*U, b - 120*U); }
 }
-function drawDecorAt(c, type, x, b, u, t){
-  const R2 = (cx,cy,r,col) => { c.fillStyle = col; c.beginPath(); c.arc(cx,cy,r,0,7); c.fill(); };
-  const RR = (xx,yy,w,hh,r,col) => { c.fillStyle = col; c.beginPath(); c.roundRect ? c.roundRect(xx,yy,w,hh,r) : c.rect(xx,yy,w,hh); c.fill(); };
-  if (type === 'pine'){ RR(x-5*u, b-60*u, 10*u, 60*u, 4*u, '#5b3d2e'); for (let k = 0; k < 3; k++){ c.fillStyle = '#2f6457'; c.beginPath(); c.moveTo(x, b - (120 - k*22)*u); c.lineTo(x + (34 + k*8)*u, b - (66 - k*18)*u); c.lineTo(x - (34 + k*8)*u, b - (66 - k*18)*u); c.closePath(); c.fill(); } }
-  else if (type === 'osmanthus' || type === 'sakura'){ RR(x-5*u, b-70*u, 10*u, 70*u, 4*u, '#5b3d2e'); const col = type === 'sakura' ? '#e9a3b8' : '#3f7a66'; R2(x, b-88*u, 34*u, col); R2(x-24*u, b-72*u, 24*u, col); R2(x+24*u, b-72*u, 24*u, col);
-    const dot = type === 'sakura' ? '#ffdbe6' : '#ffd25e'; for (let k = 0; k < 14; k++) R2(x + (hash(type+k)-.5)*70*u, b - 70*u - hash('d'+k)*44*u, 2.2*u, dot); }
-  else if (type === 'lamp'){ RR(x-14*u, b-14*u, 28*u, 14*u, 3*u, '#8e8a99'); RR(x-5*u, b-44*u, 10*u, 32*u, 2*u, '#8e8a99'); RR(x-16*u, b-64*u, 32*u, 22*u, 5*u, '#a6a2b1'); c.fillStyle = '#ffd98f'; c.fillRect(x-7*u, b-59*u, 14*u, 12*u);
-    c.fillStyle = '#8e8a99'; c.beginPath(); c.moveTo(x-24*u, b-62*u); c.lineTo(x, b-80*u); c.lineTo(x+24*u, b-62*u); c.closePath(); c.fill();
-    if (c === ctx) add(() => glow(x, b-53*u, 70*u, '255,200,120', .3)); }
-  else if (type === 'bench'){ RR(x-36*u, b-26*u, 72*u, 8*u, 4*u, '#9a6b48'); RR(x-36*u, b-46*u, 72*u, 8*u, 4*u, '#9a6b48'); RR(x-30*u, b-26*u, 6*u, 26*u, 2*u, '#6e4a34'); RR(x+24*u, b-26*u, 6*u, 26*u, 2*u, '#6e4a34'); }
-  else if (type === 'flowers'){ R2(x-14*u, b-12*u, 16*u, '#3f7a66'); R2(x+12*u, b-14*u, 18*u, '#3f7a66'); R2(x, b-22*u, 16*u, '#4b8a73'); const cols = ['#f6a8a0','#ffd86b','#fffaf0','#c9b2f0']; for (let k = 0; k < 9; k++) R2(x + (hash('f'+k)-.5)*50*u, b - 10*u - hash('g'+k)*24*u, 3.6*u, cols[k%4]); }
-  else if (type === 'cat'){ // the statue spot; the live cat wanders
-    if (c !== ctx) drawCatAt(c, x, b, u, 1, 0, 'sit'); else if (G.tending){ c.fillStyle = 'rgba(255,226,176,.35)'; c.beginPath(); c.ellipse(x, b-2*u, 22*u, 5*u, 0, 0, 7); c.fill(); } }
+function drawDecorAt(c, type, x, b, u, t, ssn){
+  const C = (cx, cy, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); };
+  const snow = ssn === 'winter';
+  if (type === 'pine'){ c.fillStyle = '#1b1612'; c.fillRect(x - 4*u, b - 50*u, 8*u, 50*u); for (let k = 0; k < 3; k++){ c.fillStyle = '#16302a'; c.beginPath(); c.moveTo(x, b - (124 - k*24)*u); c.lineTo(x + (34 + k*9)*u, b - (66 - k*18)*u); c.lineTo(x - (34 + k*9)*u, b - (66 - k*18)*u); c.closePath(); c.fill();
+      if (snow){ c.fillStyle = 'rgba(225,232,240,.5)'; c.beginPath(); c.moveTo(x, b - (124 - k*24)*u); c.lineTo(x + 12*u, b - (106 - k*24)*u); c.lineTo(x - 12*u, b - (106 - k*24)*u); c.fill(); } } }
+  else if (type === 'osmanthus' || type === 'sakura'){ c.fillStyle = '#1b1612'; c.fillRect(x - 4*u, b - 66*u, 8*u, 66*u); const col = type === 'sakura' ? (ssn === 'spring' ? '#8a5462' : ssn === 'winter' ? '#2a2628' : '#3a2a30') : (ssn === 'autumn' ? '#3a3420' : '#172a26');
+    C(x, b - 88*u, 34*u, col); C(x - 24*u, b - 72*u, 24*u, col); C(x + 24*u, b - 72*u, 24*u, col);
+    const dot = type === 'sakura' ? 'rgba(240,200,210,.8)' : 'rgba(240,200,90,.8)'; if ((type === 'sakura' && ssn === 'spring') || (type === 'osmanthus' && ssn === 'autumn')) for (let k = 0; k < 16; k++) C(x + (hash(type + k) - .5)*70*u, b - 66*u - hash('d' + k)*44*u, 2.2*u, dot);
+    if (snow){ c.fillStyle = 'rgba(225,232,240,.35)'; c.beginPath(); c.arc(x, b - 104*u, 22*u, Math.PI, 0); c.fill(); } }
+  else if (type === 'willow'){ c.strokeStyle = '#1b1612'; c.lineWidth = 7*u; c.beginPath(); c.moveTo(x, b); c.quadraticCurveTo(x - 4*u, b - 50*u, x, b - 100*u); c.stroke(); c.strokeStyle = ssn === 'winter' ? '#2a3230' : ssn === 'autumn' ? '#4a4424' : '#3f5f3a'; c.lineWidth = 1.4*u;
+    for (let j = -6; j <= 6; j++){ c.beginPath(); c.moveTo(x, b - 100*u); c.quadraticCurveTo(x + j*7*u, b - 96*u, x + j*8*u + Math.sin((t || 0)*.0015 + j)*2*u, b - (40 + Math.abs(j)*3)*u); c.stroke(); } }
+  else if (type === 'lamp'){ c.fillStyle = '#5c625e'; c.fillRect(x - 14*u, b - 14*u, 28*u, 14*u); c.fillRect(x - 5*u, b - 44*u, 10*u, 32*u); c.fillStyle = '#6c7470'; c.fillRect(x - 16*u, b - 64*u, 32*u, 22*u); c.fillStyle = '#f0c27a'; c.fillRect(x - 7*u, b - 59*u, 14*u, 12*u);
+    c.fillStyle = '#5c625e'; c.beginPath(); c.moveTo(x - 24*u, b - 62*u); c.lineTo(x, b - 80*u); c.lineTo(x + 24*u, b - 62*u); c.closePath(); c.fill();
+    if (snow){ c.fillStyle = 'rgba(225,232,240,.6)'; c.beginPath(); c.moveTo(x - 18*u, b - 67*u); c.lineTo(x, b - 80*u); c.lineTo(x + 18*u, b - 67*u); c.fill(); }
+    if (c === ctx) add(() => glow(x, b - 53*u, 80*u, '242,180,100', .3)); }
+  else if (type === 'bench'){ c.fillStyle = '#4a3523'; c.fillRect(x - 36*u, b - 26*u, 72*u, 7*u); c.fillRect(x - 36*u, b - 46*u, 72*u, 7*u); c.fillStyle = '#2e2117'; c.fillRect(x - 30*u, b - 26*u, 6*u, 26*u); c.fillRect(x + 24*u, b - 26*u, 6*u, 26*u); if (snow){ c.fillStyle = 'rgba(225,232,240,.55)'; c.fillRect(x - 36*u, b - 29*u, 72*u, 3*u); } }
+  else if (type === 'flowers'){ C(x - 14*u, b - 12*u, 16*u, '#172a26'); C(x + 12*u, b - 14*u, 18*u, '#172a26'); C(x, b - 22*u, 16*u, '#1d332d'); if (!snow){ const cols = ['#d98a86','#e8c86a','#efe6d2','#a99ad0']; for (let k = 0; k < 9; k++) C(x + (hash('f' + k) - .5)*50*u, b - 10*u - hash('g' + k)*24*u, 3.2*u, cols[k%4]); } else { c.fillStyle = 'rgba(225,232,240,.4)'; c.beginPath(); c.arc(x, b - 30*u, 18*u, Math.PI, 0); c.fill(); } }
+  else if (type === 'cat'){ if (c !== ctx) drawCatAt(c, x, b, u, 1, 0, 'sit'); else if (G.tending){ c.fillStyle = 'rgba(242,179,91,.3)'; c.beginPath(); c.ellipse(x, b - 2*u, 22*u, 5*u, 0, 0, 7); c.fill(); } }
 }
 function drawCatAt(c, x, b, u, face, t, mode){
-  c.save(); c.translate(x, b); c.scale(face, 1);
-  const bob = mode === 'walk' ? Math.abs(Math.sin(t*.012))*2*u : 0;
-  c.fillStyle = '#2b2b3a'; c.beginPath(); c.ellipse(0, -10*u - bob, 15*u, 10*u, 0, 0, 7); c.fill();
-  c.beginPath(); c.arc(12*u, -22*u - bob, 9*u, 0, 7); c.fill();
-  c.beginPath(); c.moveTo(6*u, -28*u - bob); c.lineTo(8*u, -36*u - bob); c.lineTo(12*u, -30*u - bob); c.fill();
-  c.beginPath(); c.moveTo(13*u, -30*u - bob); c.lineTo(18*u, -36*u - bob); c.lineTo(19*u, -27*u - bob); c.fill();
-  c.strokeStyle = '#2b2b3a'; c.lineWidth = 4*u; c.lineCap = 'round'; c.beginPath(); c.moveTo(-13*u, -12*u); c.quadraticCurveTo(-26*u, -16*u + Math.sin(t*.004)*4*u, -22*u, -30*u); c.stroke();
-  c.fillStyle = '#fff'; c.beginPath(); c.ellipse(10*u, -16*u - bob, 5*u, 3.5*u, 0, 0, 7); c.fill();
-  const blink = Math.sin(t*.002) > .97;
-  c.fillStyle = '#ffd86b'; if (!blink){ c.beginPath(); c.arc(10*u, -23*u - bob, 1.8*u, 0, 7); c.arc(16*u, -23*u - bob, 1.8*u, 0, 7); c.fill(); } else { c.fillRect(8*u, -23*u - bob, 10*u, 1); }
+  c.save(); c.translate(x, b); c.scale(face, 1); const bob = mode === 'walk' ? Math.abs(Math.sin(t*.012))*2*u : 0;
+  c.fillStyle = '#16181d'; c.beginPath(); c.ellipse(0, -10*u - bob, 15*u, 9*u, 0, 0, 7); c.fill(); c.beginPath(); c.arc(12*u, -21*u - bob, 8*u, 0, 7); c.fill();
+  c.beginPath(); c.moveTo(6*u, -26*u - bob); c.lineTo(8*u, -34*u - bob); c.lineTo(12*u, -28*u - bob); c.fill(); c.beginPath(); c.moveTo(13*u, -28*u - bob); c.lineTo(18*u, -34*u - bob); c.lineTo(19*u, -25*u - bob); c.fill();
+  c.strokeStyle = '#16181d'; c.lineWidth = 3.5*u; c.lineCap = 'round'; c.beginPath(); c.moveTo(-13*u, -12*u); c.quadraticCurveTo(-26*u, -16*u + Math.sin(t*.004)*4*u, -22*u, -30*u); c.stroke();
+  c.fillStyle = '#e8c86a'; if (Math.sin(t*.002) < .97){ c.beginPath(); c.arc(10*u, -22*u - bob, 1.5*u, 0, 7); c.arc(15.5*u, -22*u - bob, 1.5*u, 0, 7); c.fill(); }
   c.restore();
 }
 function drawCat(t){
-  const g = gardenOf(G.gid), home = (g.decor.find(d => d.t === 'cat') || {}).x || 260;
-  const dist = P.x - cat.x;
-  if (Math.abs(dist) > 120 && Math.abs(P.x - home) < 600){ cat.mode = 'walk'; cat.face = Math.sign(dist); cat.x += cat.face * 2.2 * U; }
-  else if (Math.abs(P.x - home) >= 600 && Math.abs(cat.x - home) > 4){ cat.mode = 'walk'; cat.face = Math.sign(home - cat.x); cat.x += cat.face * 1.5 * U; }
+  const g = gardenOf(G.gid), home = (g.decor.find(d => d.t === 'cat') || {}).x || 260, dist = P.x - cat.x;
+  if (Math.abs(dist) > 110 && Math.abs(P.x - home) < 600){ cat.mode = 'walk'; cat.face = Math.sign(dist); cat.x += cat.face*2*U; }
+  else if (Math.abs(P.x - home) >= 600 && Math.abs(cat.x - home) > 4){ cat.mode = 'walk'; cat.face = Math.sign(home - cat.x); cat.x += cat.face*1.4*U; }
   else cat.mode = 'sit';
-  drawCatAt(ctx, cat.x - camX, GY + 12*U, U, cat.face, t, cat.mode);
+  drawCatAt(ctx, cat.x - camX, GY + 14*U, U, cat.face, t, cat.mode);
 }
-function drawChibi(x, t, o){
+function drawFigure(x, t, o){
   if (x < -80 || x > W + 80) return;
-  const b = GY + 18*U, s = U, bob = o.moving ? Math.abs(Math.sin(o.walk*10))*3*s : Math.sin(t*.002)*.8*s;
-  ctx.save(); ctx.translate(x, b - bob + o.kneel*10*s); ctx.scale(o.face, 1);
-  ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(0, bob + 2 - o.kneel*10*s, 16*s, 4.5*s, 0, 0, 7); ctx.fill();
-  const sw = o.moving ? Math.sin(o.walk*10)*5*s : 0;
-  ctx.fillStyle = '#3a3550'; rr(-7*s + sw, -10*s, 6*s, 10*s, 3*s); ctx.fill(); rr(1*s - sw, -10*s, 6*s, 10*s, 3*s); ctx.fill();
-  ctx.fillStyle = o.color; ctx.beginPath(); ctx.moveTo(-13*s, -8*s); ctx.quadraticCurveTo(-12*s, -32*s, 0, -34*s); ctx.quadraticCurveTo(12*s, -32*s, 13*s, -8*s); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.25)'; rr(-12*s, -14*s, 24*s, 4*s, 2*s); ctx.fill();
-  // head
-  ctx.fillStyle = '#ffe3cc'; ctx.beginPath(); ctx.arc(0, -48*s, 17*s, 0, 7); ctx.fill();
-  ctx.fillStyle = '#3b2f2f'; ctx.beginPath(); ctx.arc(0, -52*s, 17.5*s, Math.PI*1.02, Math.PI*1.98); ctx.fill(); ctx.beginPath(); ctx.arc(-6*s, -63*s, 7*s, 0, 7); ctx.fill();
-  const blink = Math.sin(t*.0017 + x) > .985;
-  ctx.fillStyle = '#3b2f2f'; if (blink){ ctx.fillRect(3*s, -46*s, 5*s, 1.4*s); ctx.fillRect(10*s, -46*s, 4*s, 1.4*s); } else { ctx.beginPath(); ctx.arc(5.5*s, -46*s, 2*s, 0, 7); ctx.arc(12*s, -46*s, 2*s, 0, 7); ctx.fill(); }
-  ctx.fillStyle = 'rgba(246,140,140,.45)'; ctx.beginPath(); ctx.ellipse(4*s, -40*s, 3.5*s, 2.2*s, 0, 0, 7); ctx.ellipse(14*s, -40*s, 3*s, 2*s, 0, 0, 7); ctx.fill();
-  if (o.lamp){ const sway = Math.sin(t*.004 + o.walk*4)*(o.moving ? 4 : 1.2)*s, lx = 20*s + sway, ly = -20*s;
-    ctx.strokeStyle = '#7a5a3e'; ctx.lineWidth = 2*s; ctx.beginPath(); ctx.moveTo(10*s, -22*s); ctx.lineTo(lx, ly - 8*s); ctx.stroke();
-    ctx.fillStyle = '#ffcf7a'; ctx.beginPath(); ctx.ellipse(lx, ly, 6*s, 7.5*s, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#c4553f'; rr(lx - 4*s, ly - 9*s, 8*s, 2.5*s, 1); ctx.fill(); rr(lx - 4*s, ly + 6.5*s, 8*s, 2.5*s, 1); ctx.fill();
-    ctx.restore(); add(() => glow(x + o.face*(20*s + sway), b - bob + o.kneel*10*s - 20*s, (o.me ? 170 : 110)*U, '255,190,110', o.me ? .26 : .18));
-  } else ctx.restore();
-  if (o.name){ ctx.font = `${12*U}px ${CUTE}`; const tw = ctx.measureText(o.name).width + 14*U; ctx.fillStyle = 'rgba(38,44,85,.85)'; rr(x - tw/2, b - 96*U, tw, 20*U, 10*U); ctx.fill(); ctx.fillStyle = '#fdf6e8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(o.name, x, b - 86*U); }
+  const base = GY + 16*U, s = U, bob = o.moving ? Math.abs(Math.sin(o.walk*9))*2.5*s : Math.sin(t*.002)*.6*s, f = o.face, kn = o.kneel || 0;
+  ctx.save(); ctx.translate(x, base - bob + kn*14*s); ctx.scale(f, 1);
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(0, bob + 2 - kn*14*s, 16*s, 4*s, 0, 0, 7); ctx.fill();
+  const sw = o.moving ? Math.sin(o.walk*9)*6*s : 0;
+  ctx.strokeStyle = '#1b1f26'; ctx.lineWidth = 4*s; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-2*s, -20*s); ctx.lineTo(-2*s + sw, 0); ctx.moveTo(3*s, -20*s); ctx.lineTo(3*s - sw, 0); ctx.stroke();
+  ctx.fillStyle = o.robe; ctx.beginPath(); ctx.moveTo(-9*s, -46*s); ctx.lineTo(9*s, -46*s); ctx.lineTo(12*s, -14*s); ctx.lineTo(-12*s, -14*s); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(-11*s, -24*s, 22*s, 3*s);
+  ctx.fillStyle = '#d9c3a5'; ctx.beginPath(); ctx.arc(1*s, -54*s, 7*s, 0, 7); ctx.fill();
+  ctx.fillStyle = '#16181d'; ctx.beginPath(); ctx.arc(0, -56*s, 7.4*s, Math.PI*1.05, Math.PI*2.05); ctx.fill();
+  ctx.strokeStyle = o.robe; ctx.lineWidth = 4*s; ctx.beginPath(); ctx.moveTo(4*s, -42*s); ctx.lineTo(13*s, -30*s); ctx.stroke();
+  ctx.strokeStyle = '#5a3b22'; ctx.lineWidth = 1.6*s; ctx.beginPath(); ctx.moveTo(13*s, -30*s); ctx.lineTo(24*s, -50*s); ctx.stroke();
+  const sway = Math.sin(t*.004 + o.walk*4)*(o.moving ? 4 : 1.2)*s, lx = 24*s + sway, ly = -36*s;
+  ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(24*s, -50*s); ctx.lineTo(lx, ly - 7*s); ctx.stroke();
+  ctx.fillStyle = '#f0c27a'; ctx.beginPath(); ctx.ellipse(lx, ly, 6*s, 8*s, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#7a2f20'; ctx.fillRect(lx - 4*s, ly - 9*s, 8*s, 2*s); ctx.fillRect(lx - 4*s, ly + 7*s, 8*s, 2*s);
+  ctx.restore();
+  const gx = x + f*(24*s + sway), gy = base - bob + kn*14*s - 36*s;
+  add(() => { glow(gx, gy, (o.me ? 170 : 110)*U, '242,170,90', o.me ? .24 : .16); glow(gx, gy, 28*U, '255,215,150', .45); });
+  if (o.name){ ctx.font = `${12*U}px ${CUTE}`; const tw = ctx.measureText(o.name).width + 14*U; ctx.fillStyle = 'rgba(11,16,24,.75)'; ctx.fillRect(x - tw/2, base - 92*U, tw, 19*U); ctx.fillStyle = '#efe6d2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(o.name, x, base - 82*U); }
 }
-function drawSpirit(t){
-  const tx = P.x - P.face*34*U, ty = GY - 78*U + Math.sin(t*.003)*6*U;
-  spirit.x += (tx - spirit.x)*.06; spirit.y += ((ty) - spirit.y)*.08 || 0; if (!spirit.y) spirit.y = ty;
-  const x = spirit.x - camX, y = spirit.y;
-  add(() => glow(x, y, 34*U, '200,240,255', .35));
-  ctx.fillStyle = '#e8fbff'; ctx.beginPath(); ctx.arc(x, y, 8*U, 0, 7); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(x - 8*U, y); ctx.quadraticCurveTo(x - 4*U, y + 12*U + Math.sin(t*.01)*2, x + 1*U, y + 7*U); ctx.quadraticCurveTo(x + 5*U, y + 12*U, x + 8*U, y); ctx.fill();
-  ctx.fillStyle = '#3b4a6b'; ctx.beginPath(); ctx.arc(x - 3*U, y - 1*U, 1.3*U, 0, 7); ctx.arc(x + 3*U, y - 1*U, 1.3*U, 0, 7); ctx.fill();
-}
+function peerRobe(p){ const c = ['#4a5a4a','#5a4a5c','#5c5040','#3f5560','#5a4440']; return c[Math.floor(hash(p.by || p.peer)*c.length)]; }
 function drawParticles(){
   for (const p of particles){ const x = p.x - camX;
-    if (p.k === 'smoke'){ ctx.fillStyle = `rgba(220,220,235,${p.life*.2})`; ctx.beginPath(); ctx.arc(x, p.y, (1-p.life)*9*U + 2, 0, 7); ctx.fill(); }
-    else if (p.k === 'dust'){ ctx.fillStyle = `rgba(160,140,110,${p.life*.6})`; ctx.fillRect(x, p.y, 3, 3); }
-    else if (p.k === 'spark'){ add(() => glow(x, p.y, 9*U, '255,215,140', p.life*.85)); }
-    else if (p.k === 'heart'){ ctx.fillStyle = `rgba(246,168,160,${p.life})`; ctx.font = `${16*U}px ${CUTE}`; ctx.textAlign = 'center'; ctx.fillText('♥', x, p.y); } }
+    if (p.k === 'smoke'){ ctx.fillStyle = `rgba(200,205,210,${p.life*.18})`; ctx.beginPath(); ctx.arc(x, p.y, (1 - p.life)*9*U + 2, 0, 7); ctx.fill(); }
+    else if (p.k === 'dust'){ ctx.fillStyle = `rgba(120,110,90,${p.life*.5})`; ctx.fillRect(x, p.y, 2, 2); }
+    else if (p.k === 'spark'){ add(() => glow(x, p.y, 8*U, '255,210,130', p.life*.8)); }
+    else if (p.k === 'leaf'){ ctx.fillStyle = `rgba(143,106,53,${p.life})`; ctx.beginPath(); ctx.ellipse(x, p.y, 4*U, 2*U, p.ph + (1 - p.life)*6, 0, 7); ctx.fill(); } }
 }
-function stepParticles(dt){ for (let i = particles.length - 1; i >= 0; i--){ const p = particles[i]; p.life -= dt*(p.k === 'smoke' ? .28 : .8); if (p.life <= 0){ particles.splice(i,1); continue; }
-  p.x += (p.vx + (p.k === 'smoke' ? Math.sin((1-p.life)*6 + p.ph)*8 : 0))*dt; p.y += p.vy*dt*U; } }
-function peerColor(p){ const cols = ['#9fd8bf','#c9b2f0','#ffd86b','#8fc4f0','#f0b98f']; return cols[Math.floor(hash(p.by || p.peer)*cols.length)]; }
+function stepParticles(dt){ for (let i = particles.length - 1; i >= 0; i--){ const p = particles[i]; p.life -= dt*(p.k === 'smoke' ? .28 : p.k === 'leaf' ? .7 : .8); if (p.life <= 0){ particles.splice(i, 1); continue; }
+  p.x += (p.vx + (p.k === 'smoke' ? Math.sin((1 - p.life)*6 + p.ph)*8 : 0))*dt; p.y += p.vy*dt*U; if (p.k === 'leaf') p.vy += 30*dt; } }
+/* weather: snow in winter, petals in spring, leaves in autumn, drizzle at 清明 */
+function drawWeather(t, where){
+  const kind = isQingming() ? 'rain' : ({ winter:'snow', spring:'petal', autumn:'leaf' })[season()];
+  if (!kind) return;
+  const n = kind === 'rain' ? 140 : kind === 'snow' ? 90 : 26;
+  while (weather.length < n) weather.push({ x: Math.random()*W, y: Math.random()*H, s: .5 + Math.random(), p: Math.random()*6.3 });
+  weather.length = n;
+  const off = where === 'garden' ? camX : mapCam.x*MS;
+  for (const w of weather){
+    const x = ((w.x - off*(kind === 'rain' ? .2 : .5)) % W + W) % W;
+    if (kind === 'rain'){ w.y += 14*w.s; if (w.y > H) w.y = -20; ctx.strokeStyle = `rgba(190,205,220,${.18*w.s})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, w.y); ctx.lineTo(x - 3, w.y + 12*w.s); ctx.stroke(); }
+    else if (kind === 'snow'){ w.y += .6*w.s; if (w.y > H) w.y = -6; ctx.fillStyle = `rgba(235,240,246,${.55*w.s})`; ctx.beginPath(); ctx.arc(x + Math.sin(t*.001 + w.p)*8, w.y, 1.2 + w.s*1.2, 0, 7); ctx.fill(); }
+    else { w.y += .7*w.s; if (w.y > H) w.y = -10; ctx.fillStyle = kind === 'petal' ? `rgba(236,190,200,${.6*w.s})` : `rgba(150,105,55,${.6*w.s})`; ctx.beginPath(); ctx.ellipse(x + Math.sin(t*.0012 + w.p)*20, w.y, 3.5, 1.8, t*.002 + w.p, 0, 7); ctx.fill(); }
+  }
+}
 
 /* ===================== loop ===================== */
 let last = performance.now(), stepAcc = 0, presT = 0;
 function frame(t){ const dt = Math.min(.05, (t - last)/1000); last = t; update(dt, t); ctx.clearRect(0,0,W,H); if (G.scene === 'map') drawMap(t); else drawGarden(t); requestAnimationFrame(frame); }
-function overlayOpen(){ return $('layer').childElementCount > 0; }
+const overlayOpen = () => $('layer').childElementCount > 0;
 function update(dt, t){
   if (G.scene === 'garden'){
-    const ms = memorialsOf(G.gid), GW = gardenW();
-    let dir = 0;
+    const ms = memorialsOf(G.gid), GW = gardenW(); let dir = 0;
     if (!overlayOpen() && G.started && P.kneel < .05){
       if (input.l) dir -= 1; if (input.r) dir += 1;
       if (dir){ P.target = null; P.pending = null; }
       else if (P.target != null){ const d = P.target - P.x; if (Math.abs(d) < 6){ P.target = null; if (P.pending){ const n = P.pending; P.pending = null; interact(n); } } else dir = Math.sign(d); }
     }
-    P.vx += (dir*190*U - P.vx)*Math.min(1, dt*10);
-    P.x = Math.max(50, Math.min(GW - 60, P.x + P.vx*dt)); if (dir) P.face = dir;
-    if (Math.abs(P.vx) > 5){ P.walk += dt; stepAcc += dt; if (stepAcc > .34){ stepAcc = 0; Snd.step(); } }
+    P.vx += (dir*190*U - P.vx)*Math.min(1, dt*10); P.x = Math.max(50, Math.min(GW - 60, P.x + P.vx*dt)); if (dir) P.face = dir;
+    if (Math.abs(P.vx) > 5){ P.walk += dt; stepAcc += dt; if (stepAcc > .36){ stepAcc = 0; Snd.step(); } }
     if (P.kneelT > 0){ P.kneelT -= dt; P.kneel = Math.min(1, P.kneel + dt*4); } else P.kneel = Math.max(0, P.kneel - dt*3);
     camX += (Math.max(0, Math.min(GW - W, P.x - W*.4)) - camX)*Math.min(1, dt*4);
     near = null; const reach = 84*U;
-    ms.forEach((m, i) => { const sx = slotX(i); if (Math.abs(P.x - sx) < reach && (!near || Math.abs(P.x - sx) < Math.abs(P.x - near.x))) near = {type:'stone', m, x:sx}; });
-    if (!near && Math.abs(P.x - TREE) < 100*U) near = {type:'tree', x:TREE};
-    if (!near && Math.abs(P.x - slotX(ms.length)) < reach + 10*U) near = {type:'slot', x:slotX(ms.length)};
-    if (!near && Math.abs(P.x - GATE) < 70*U) near = {type:'gate', x:GATE};
-    const label = !near ? '' : near.type === 'stone' ? '祭拜' : near.type === 'tree' ? '纸条' : near.type === 'slot' ? '立碑' : '出园';
-    const act = $('p-act'); if (act.textContent !== (label || '走近')) act.textContent = label || '走近'; act.classList.toggle('on', !!near);
+    ms.forEach((m, i) => { const sx = slotX(i); if (Math.abs(P.x - sx) < reach && (!near || Math.abs(P.x - sx) < Math.abs(P.x - near.x))) near = { type:'stone', m, x:sx }; });
+    if (!near && Math.abs(P.x - TREE) < 100*U) near = { type:'tree', x:TREE };
+    if (!near && Math.abs(P.x - slotX(ms.length)) < reach + 10*U) near = { type:'slot', x:slotX(ms.length) };
+    if (!near && Math.abs(P.x - GATE) < 80*U) near = { type:'gate', x:GATE };
+    const label = !near ? '走近' : near.type === 'stone' ? '祭拜' : near.type === 'tree' ? '纸条' : near.type === 'slot' ? '立碑' : '出园';
+    const act = $('p-act'); if (act.textContent !== label) act.textContent = label; act.classList.toggle('on', !!near);
     let tip = '';
     if (!overlayOpen() && G.started){
-      if (near && near.type === 'stone') tip = near.m.name;
+      if (near && near.type === 'stone') tip = near.m.name + (leafLevel(near.m) ? ' · 碑前积了落叶' : '');
       else if (near && near.type === 'tree') tip = '思念树 · ' + notesOf(G.gid).length + ' 张纸条';
-      else if (near && near.type === 'slot') tip = '在这里为TA立一座碑';
-      else if (near && near.type === 'gate') tip = '回到山水地图';
-      else if (G.tending) tip = '点一下要搬走的摆设，或用上面的「打理」添置';
-      if (tip && matchMedia('(pointer:fine)').matches && near) tip += '（按 E）';
+      else if (near && near.type === 'slot') tip = '在这里为另一位亲人立碑';
+      else if (near && near.type === 'gate') tip = '回到思念河';
+      else if (G.tending) tip = '点摆设右上角的 × 可以挪走它';
+      if (tip && near && matchMedia('(pointer:fine)').matches) tip += '（按 E）';
     }
     setBubble(tip);
     if (groom && t - presT > 100){ presT = t; const pr = { x: Math.round(P.x), f: P.face, k: +P.kneel.toFixed(2), m: Math.abs(P.vx) > 5 ? 1 : 0, w: +P.walk.toFixed(2) };
-      const key = JSON.stringify(pr); if (key !== G.lastPres){ G.lastPres = key; groom.presence(pr).catch(()=>{}); } }
+      const key = JSON.stringify(pr); if (key !== G.lastPres){ G.lastPres = key; groom.presence(pr).catch(() => {}); } }
   } else {
     const orphan = D.memorials.find(m => !m.gardenId && (D.owner || m.createdBy === D.me));
-    setBubble(!overlayOpen() && G.started && D.loaded ? (orphan ? '建一座园子，你之前立的「' + orphan.name + '」会搬进去' : D.gardens.length ? '点一座园子进去看看 · 点河面放一盏河灯' : '这里还很安静，点虚线处建第一座园子') : '');
+    setBubble(!overlayOpen() && G.started && D.loaded ? (orphan ? '你之前立的「' + orphan.name + '」：点右上角「立碑」或任一空地，它会和新碑放在一起' : D.gardens.length ? '点一座园子进去 · 点河面放一盏河灯' : '在任一地段的空地上，为TA立下第一座碑') : '');
   }
   stepParticles(dt);
 }
-function setBubble(t){ const b = $('bubble'); if (b.textContent !== t) b.textContent = t; b.hidden = !t; }
+function setBubble(t){ const b = $('bubble'); b.classList.toggle('low', G.scene === 'map'); const pad = $('pad'), hidePad = G.scene !== 'garden' || !G.started || overlayOpen(); if (pad.hidden !== hidePad) pad.hidden = hidePad; if (b.textContent !== t) b.textContent = t; b.hidden = !t; }
 
 /* ===================== input ===================== */
 const KL = ['ArrowLeft','a','A'], KR = ['ArrowRight','d','D'];
@@ -597,44 +709,35 @@ addEventListener('keydown', e => {
     if (KL.includes(e.key)){ input.l = true; e.preventDefault(); }
     if (KR.includes(e.key)){ input.r = true; e.preventDefault(); }
     if (['e','E',' ','Enter','ArrowUp'].includes(e.key)){ e.preventDefault(); if (near) interact(near); }
-  } else {
-    if (KL.includes(e.key)) mapCam.x -= 120; if (KR.includes(e.key)) mapCam.x += 120;
-  }
+  } else { if (KL.includes(e.key)) mapCam.x -= 140; if (KR.includes(e.key)) mapCam.x += 140; }
   if (e.key === 'f' || e.key === 'F') openFind();
 });
 addEventListener('keyup', e => { if (KL.includes(e.key)) input.l = false; if (KR.includes(e.key)) input.r = false; });
 addEventListener('blur', () => { input.l = input.r = false; });
-function hold(el, k){ const on = e => { e.preventDefault(); input[k] = true; }, off = () => input[k] = false;
-  el.addEventListener('pointerdown', on); ['pointerup','pointerleave','pointercancel'].forEach(ev => el.addEventListener(ev, off)); }
+function hold(el, k){ const on = e => { e.preventDefault(); input[k] = true; }, off = () => input[k] = false; el.addEventListener('pointerdown', on); ['pointerup','pointerleave','pointercancel'].forEach(ev => el.addEventListener(ev, off)); }
 hold($('p-left'), 'l'); hold($('p-right'), 'r');
 $('p-act').onclick = () => { if (near) interact(near); };
-
 let drag = null;
-cv.addEventListener('pointerdown', e => { if (!G.started) return; drag = { x:e.clientX, y:e.clientY, cx: mapCam.x, cy: mapCam.y, moved:false }; cv.setPointerCapture(e.pointerId); });
-cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 8) drag.moved = true;
-  if (G.scene === 'map' && drag.moved){ mapCam.x = drag.cx - dx/MS; mapCam.y = drag.cy - dy/MS; } });
+cv.addEventListener('pointerdown', e => { if (!G.started) return; drag = { x:e.clientX, y:e.clientY, cx:mapCam.x, cy:mapCam.y, moved:false }; try { cv.setPointerCapture(e.pointerId); } catch(_){} });
+cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 8) drag.moved = true; if (G.scene === 'map' && drag.moved){ mapCam.x = drag.cx - dx/MS; mapCam.y = drag.cy - dy/MS; } });
 cv.addEventListener('pointerup', e => { const d = drag; drag = null; if (!d || d.moved || !G.started) return; tap(e.clientX, e.clientY); });
 cv.addEventListener('wheel', e => { if (G.scene === 'map'){ mapCam.x += (e.deltaX || e.deltaY)/MS; e.preventDefault(); } }, { passive:false });
-
 function tap(sx, sy){
   Snd.init();
   if (G.scene === 'map'){
     const p = toMap(sx, sy);
-    for (const l of mapLanternHits) if (Math.hypot(p.x - l.x, p.y - (l.y - 8)) < 26){ openLantern(l.l); return; }
-    for (const m of mapHits) if (Math.abs(p.x - m.x) < 95 && p.y > m.y - 60 && p.y < m.y + 62){ if (m.empty) openCreateGarden(); else enterGarden(m.g.id); return; }
-    if (Math.abs(p.y - riverY(p.x)) < 48) { openRiver(); return; }
+    for (const l of lanternHits) if (Math.hypot(p.x - l.x, p.y - (l.y - 8)) < 24){ openLantern(l.l); return; }
+    for (const m of mapHits) if (Math.abs(p.x - m.x) < 82 && p.y > m.y - 60 && p.y < m.y + 56){ if (m.empty) openCreateStone({ region: m.empty }); else enterGarden(m.g.id); return; }
+    if (Math.abs(p.y - riverY(p.x)) < 50){ openRiver(); return; }
     return;
   }
   const wx = sx + camX, g = gardenOf(G.gid), b = GY + 8*U;
-  if (G.tending && g){
-    const d = (g.decor || []).find(d => Math.abs(wx - d.x) < 42*U && sy > b - 124*U && sy < b + 10*U);
-    if (d){ removeDecor(d); return; }
-  }
+  if (G.tending && g){ const d = (g.decor || []).find(d => Math.abs(wx - d.x) < 42*U && sy > b - 128*U && sy < b + 10*U); if (d){ removeDecor(d); return; } }
   const ms = memorialsOf(G.gid); let hit = null;
-  ms.forEach((m, i) => { const x = slotX(i); if (Math.abs(wx - x) < 50*U && sy > b - 150*U && sy < b + 40*U) hit = {type:'stone', m, x}; });
-  if (!hit && Math.abs(wx - TREE) < 100*U && sy > b - 260*U && sy < b + 20*U) hit = {type:'tree', x:TREE};
-  if (!hit && Math.abs(wx - slotX(ms.length)) < 70*U && sy > b - 90*U && sy < b + 30*U) hit = {type:'slot', x:slotX(ms.length)};
-  if (!hit && Math.abs(wx - GATE) < 80*U && sy > b - 170*U && sy < b + 20*U) hit = {type:'gate', x:GATE};
+  ms.forEach((m, i) => { const x = slotX(i); if (Math.abs(wx - x) < 50*U && sy > b - 150*U && sy < b + 40*U) hit = { type:'stone', m, x }; });
+  if (!hit && Math.abs(wx - TREE) < 100*U && sy > b - 260*U && sy < b + 20*U) hit = { type:'tree', x:TREE };
+  if (!hit && Math.abs(wx - slotX(ms.length)) < 70*U && sy > b - 90*U && sy < b + 30*U) hit = { type:'slot', x:slotX(ms.length) };
+  if (!hit && Math.abs(wx - GATE) < 100*U && sy > b - 200*U && sy < b + 20*U) hit = { type:'gate', x:GATE };
   if (hit){ const stand = hit.x - 46*U*(Math.sign(hit.x - P.x) || 1); if (Math.abs(stand - P.x) < 12) interact(hit); else { P.target = stand; P.pending = hit; } }
   else { P.target = Math.max(50, Math.min(gardenW() - 60, wx)); P.pending = null; }
 }
@@ -643,264 +746,255 @@ function tap(sx, sy){
 async function enterGarden(gid, focusMid){
   const g = gardenOf(gid); if (!g) return;
   G.scene = 'garden'; G.gid = gid; G.tending = false; G.peers = [];
-  P.x = 80; P.vx = 0; P.face = 1; P.target = null; camX = 0; spirit.x = 40; cat.x = ((g.decor||[]).find(d=>d.t==='cat')||{}).x || 260;
-  if (focusMid){ const i = memorialsOf(gid).findIndex(m => m.id === focusMid); if (i >= 0){ P.x = slotX(i) - 50*U; camX = Math.max(0, P.x - W*.4); } }
+  P.x = 80; P.vx = 0; P.face = 1; P.target = null; camX = 0; cat.x = ((g.decor || []).find(d => d.t === 'cat') || {}).x || 260;
+  if (focusMid){ const i = memorialsOf(gid).findIndex(m => m.id === focusMid); if (i >= 0){ P.x = slotX(i) - 60*U; camX = Math.max(0, P.x - W*.4); } }
   try { if (location.hash !== '#g-' + gid) history.replaceState(null, '', '#g-' + gid); } catch(e){}
   syncHud();
-  if (room){ try { room.presence({ g: gid }).catch(()=>{}); if (groom) { groom.leave().catch(()=>{}); groom = null; }
-      const r = await room.join('g-' + gid); if (G.gid !== gid){ r.leave(); return; } groom = r; G.lastPres = '';
-      groom.onPeers(ch => { G.peers = ch.peers.slice(); resolveNames(G.peers); syncHud(); }); } catch(e){} }
+  if (room){ try { room.presence({ g: gid }).catch(() => {}); if (groom){ groom.leave().catch(() => {}); groom = null; }
+    const r = await room.join('g-' + gid); if (G.gid !== gid){ r.leave(); return; } groom = r; G.lastPres = '';
+    groom.onPeers(ch => { G.peers = ch.peers.slice(); resolveNames(G.peers); syncHud(); }, () => {}); } catch(e){} }
 }
 function leaveGarden(){
-  G.scene = 'map'; const gid = G.gid; G.gid = null; G.tending = false; G.peers = [];
-  if (groom){ groom.leave().catch(()=>{}); groom = null; }
-  if (room) room.presence({ g: null }).catch(()=>{});
+  const gid = G.gid; G.scene = 'map'; G.gid = null; G.tending = false; G.peers = [];
+  if (groom){ groom.leave().catch(() => {}); groom = null; }
+  if (room) room.presence({ g: null }).catch(() => {});
   try { history.replaceState(null, '', location.pathname + location.search); } catch(e){}
-  const i = D.gardens.findIndex(g => g.id === gid); if (i >= 0){ const p = gardenPos(i); mapCam.x = p.x - W/MS/2; mapCam.y = p.y - H/MS/2; }
+  layoutMap(); const p = LAYOUT.pos[gid]; if (p){ mapCam.x = p.x - W/MS/2; mapCam.y = p.y - H/MS/2; }
   syncHud();
 }
 function syncHud(){
-  const inG = G.scene === 'garden', g = gardenOf(G.gid);
+  const inG = G.scene === 'garden', g = gardenOf(G.gid), others = G.peers.filter(p => !p.isMe).length, qi = qmInfo();
   $('place-name').textContent = inG && g ? gardenTitle(g) : '念园';
-  const others = G.peers.filter(p => !p.isMe).length;
-  $('place-sub').textContent = inG && g ? ((others ? '此刻还有 ' + others + ' 人在园中 · ' : '') + memorialsOf(g.id).length + ' 位亲人' + (g.motto ? ' · ' + g.motto : '')) : (D.gardens.length ? D.gardens.length + ' 座园子 · ' + qingming() : qingming());
-  $('t-map').hidden = !inG; $('t-find').hidden = inG; $('t-tend').hidden = !(inG && canTend(g)); $('t-tend').classList.toggle('on', G.tending); $('t-tend').textContent = G.tending ? '打理中' : '打理';
+  const sub = $('place-sub'); sub.classList.toggle('fest', isQingming());
+  if (isQingming()) sub.textContent = '清明时节 · 雨纷纷' + (inG && others ? ' · 此刻还有 ' + others + ' 人在园中' : '');
+  else if (inG && g) sub.textContent = (others ? '此刻还有 ' + others + ' 人在园中 · ' : '') + regionOf(g).name + ' · ' + SEASON_NAME[season()] + (g.motto ? ' · ' + g.motto : '');
+  else sub.textContent = (D.gardens.length ? D.gardens.length + ' 座园子 · ' : '') + (qi.diff < 999 ? '距清明 ' + qi.diff + ' 天' : '');
+  $('t-map').hidden = !inG; $('t-find').hidden = inG; $('t-tend').hidden = !(inG && canTend(g)); $('t-new').hidden = inG;
+  $('t-tend').classList.toggle('on', G.tending); $('t-tend').textContent = G.tending ? '打理中' : '打理';
   $('pad').hidden = !inG || !G.started;
 }
 $('t-map').onclick = leaveGarden;
 $('t-tend').onclick = () => { if (G.tending){ G.tending = false; syncHud(); return; } openTend(); };
 $('t-find').onclick = () => { if (!G.started) start(); openFind(); };
-
-function interact(n){
-  if (!n) return;
-  P.face = Math.sign(n.x - P.x) || P.face;
-  if (n.type === 'stone') openStone(n.m.id);
-  else if (n.type === 'tree') openTree();
-  else if (n.type === 'slot') openCreateStone();
-  else if (n.type === 'gate') leaveGarden();
-}
+$('t-new').onclick = () => { if (!G.started) start(); openCreateStone({}); };
+function interact(n){ if (!n) return; P.face = Math.sign(n.x - P.x) || P.face;
+  if (n.type === 'stone') openStone(n.m.id); else if (n.type === 'tree') openTree(); else if (n.type === 'slot') openCreateStone({ gardenId: G.gid }); else if (n.type === 'gate') leaveGarden(); }
 
 /* ===================== layers ===================== */
-function openLayer(node){ const l = $('layer'); l.replaceChildren(node); input.l = input.r = false; }
+function openLayer(node){ $('layer').replaceChildren(node); input.l = input.r = false; }
 function closeLayer(){ $('layer').replaceChildren(); }
-function sheet(...kids){ const s = h('div', {class:'sheet', onclick: e => { if (e.target === s) closeLayer(); }}, h('div', {class:'card', role:'dialog', 'aria-modal':'true'}, h('button', {class:'x', 'aria-label':'关闭', onclick: closeLayer}, '×'), ...kids)); return s; }
+function sheet(...kids){ const s = h('div', { class:'sheet', onclick: e => { if (e.target === s) closeLayer(); } }, h('div', { class:'card', role:'dialog', 'aria-modal':'true' }, h('button', { class:'x', 'aria-label':'关闭', onclick: closeLayer }, '×'), ...kids)); return s; }
 function guardWrite(){ if (D.noDb){ toast('登录 claude.ai 后才能写下内容'); return false; } if (D.readOnly){ toast('你现在只能参观；需要分享者给你“参与”权限'); return false; } return true; }
-function writeErr(e){ const c = e && e.code; if (c === 'invalid_argument' || c === 'not_granted'){ D.readOnly = true; toast('你现在只能参观；需要分享者给你“参与”权限'); } else if (c === 'quota_exceeded') toast('园中的空间已满'); else if (c === 'resource_exhausted') toast('太快啦，稍等一下'); else toast('没有保存成功，请再试一次'); }
+function writeErr(e){ const c = e && e.code; if (c === 'invalid_argument' || c === 'not_granted'){ D.readOnly = true; toast('你现在只能参观；需要分享者给你“参与”权限'); } else if (c === 'quota_exceeded') toast('园中的空间已满'); else if (c === 'resource_exhausted') toast('太快了，稍等一下'); else toast('没有保存成功，请再试一次'); }
 
 /* --- stone close-up --- */
 const ITEM = {
-  flower: () => svg('<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 22v16" stroke="#4c7a5e" stroke-width="2.4" stroke-linecap="round"/><path d="M20 32c4-3 7-3 9-6" stroke="#4c7a5e" stroke-width="2" fill="none" stroke-linecap="round"/>' + [0,1,2,3,4,5,6,7].map(k=>`<circle cx="${20+Math.cos(k*Math.PI/4)*6}" cy="${14+Math.sin(k*Math.PI/4)*6}" r="4.2" fill="#fffaf0"/>`).join('') + '<circle cx="20" cy="14" r="3.6" fill="#ffd86b"/></svg>'),
-  candle: () => svg('<svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="9" rx="4.5" ry="7" fill="#ffd27a"/><ellipse cx="20" cy="10" rx="2" ry="3.5" fill="#fff6dc"/><rect x="14" y="17" width="12" height="20" rx="3" fill="#fff1dc"/><rect x="14" y="17" width="12" height="4" rx="2" fill="#f6a8a0"/></svg>'),
-  incense: () => svg('<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 26V10M20 26V7M25 26V10" stroke="#a04a33" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="9.5" r="1.6" fill="#ff9a4a"/><circle cx="20" cy="6.5" r="1.6" fill="#ff9a4a"/><circle cx="25" cy="9.5" r="1.6" fill="#ff9a4a"/><path d="M8 26h24l-3 10H11z" fill="#8a6a4f"/><path d="M8 26h24" stroke="#b08a66" stroke-width="2"/></svg>'),
+  sweep: () => svg('<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M28 4L17 22" stroke="#a07a4e" stroke-width="2.6" stroke-linecap="round"/><path d="M15 20l6 4-5 12c-4 0-9-3-11-6z" fill="#c9a86a"/><path d="M9 29l5 3M11 26l5 3" stroke="#8a6a3e" stroke-width="1.2"/></svg>'),
+  flower: () => svg('<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 22v16" stroke="#3d5a45" stroke-width="2.2" stroke-linecap="round"/><path d="M20 32c4-3 7-3 9-6" stroke="#3d5a45" stroke-width="1.8" fill="none" stroke-linecap="round"/>' + [0,1,2,3,4,5,6,7].map(k => `<ellipse cx="${(20 + Math.cos(k*Math.PI/4)*6).toFixed(1)}" cy="${(14 + Math.sin(k*Math.PI/4)*6).toFixed(1)}" rx="4.6" ry="2.2" transform="rotate(${k*45} ${(20 + Math.cos(k*Math.PI/4)*6).toFixed(1)} ${(14 + Math.sin(k*Math.PI/4)*6).toFixed(1)})" fill="#f2efe6"/>`).join('') + '<circle cx="20" cy="14" r="3" fill="#c9a23a"/></svg>'),
+  candle: () => svg('<svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="9" rx="4" ry="7" fill="#ffd88a"/><ellipse cx="20" cy="10" rx="1.8" ry="3.4" fill="#fff6dc"/><rect x="15" y="17" width="10" height="20" rx="1" fill="#e8dfca"/></svg>'),
+  incense: () => svg('<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 26V10M20 26V7M25 26V10" stroke="#8a3a26" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="9.5" r="1.4" fill="#ff9a4a"/><circle cx="20" cy="6.5" r="1.4" fill="#ff9a4a"/><circle cx="25" cy="9.5" r="1.4" fill="#ff9a4a"/><path d="M8 26h24l-3 10H11z" fill="#3b2f24"/><path d="M8 26h24" stroke="#5a4636" stroke-width="2"/></svg>'),
 };
 function stoneSvg(m){
-  const chars = [...m.name].slice(0,6), fs = Math.min(46, 260/chars.length);
-  const s = svg(`<svg class="stone" viewBox="0 0 240 360" role="img"><defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stop-color="#b9bdcc"/><stop offset=".5" stop-color="#dcdfe9"/><stop offset="1" stop-color="#9ea2b4"/></linearGradient></defs>
-    <rect x="6" y="326" width="228" height="30" rx="14" fill="#6b6776"/>
-    <path d="M24 330V120a96 96 0 0 1 192 0v210z" fill="url(#sg)"/>
-    <ellipse cx="74" cy="90" rx="16" ry="30" fill="#fff" opacity=".18" transform="rotate(-25 74 90)"/>
-    <ellipse cx="190" cy="318" rx="26" ry="9" fill="#8fbf8f" opacity=".45"/>
+  const chars = [...m.name].slice(0, 8), fs = Math.min(44, 250/chars.length), snow = season() === 'winter';
+  const s = svg(`<svg class="stone" viewBox="0 0 240 360" role="img"><defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stop-color="#6c7470"/><stop offset=".45" stop-color="#8d948f"/><stop offset="1" stop-color="#555c58"/></linearGradient></defs>
+    <rect x="4" y="322" width="232" height="34" rx="2" fill="#2b3330"/>
+    <path d="M28 326V118Q28 30 120 30Q212 30 212 118V326Z" fill="url(#sg)" stroke="rgba(20,24,22,.6)"/>
+    <rect x="70" y="84" width="100" height="218" fill="rgba(30,34,32,.18)"/>
+    ${snow ? '<path d="M44 82Q50 26 120 24Q190 26 196 82Q120 58 44 82Z" fill="rgba(232,238,244,.8)"/>' : ''}
     <g id="nm"></g><g id="yr"></g></svg>`);
-  s.setAttribute('aria-label', m.name + '之墓');
-  const g = s.querySelector('#nm'), top = 60 + (230 - fs*chars.length*1.08)/2;
-  chars.forEach((c, i) => { const y = top + fs*1.08*(i + .78);
-    for (const [dx, col] of [[1.2,'rgba(255,255,255,.55)'],[0,'#4b4757']]){ const tEl = document.createElementNS('http://www.w3.org/2000/svg','text');
-      tEl.setAttribute('x', 120 + dx); tEl.setAttribute('y', y + dx); tEl.setAttribute('text-anchor','middle'); tEl.setAttribute('fill', col);
-      tEl.setAttribute('font-family', ENG); tEl.setAttribute('font-weight','900'); tEl.setAttribute('font-size', fs); tEl.textContent = c; g.appendChild(tEl); } });
+  s.setAttribute('aria-label', m.name);
+  const g = s.querySelector('#nm'), top = 92 + (206 - fs*chars.length*1.08)/2;
+  chars.forEach((c, i) => { const t = document.createElementNS(SVGNS, 'text'); t.setAttribute('x', 120); t.setAttribute('y', top + fs*1.08*(i + .8)); t.setAttribute('text-anchor', 'middle'); t.setAttribute('fill', '#e9e2cf'); t.setAttribute('font-family', ENG); t.setAttribute('font-weight', '600'); t.setAttribute('font-size', fs); t.textContent = c; g.appendChild(t); });
   const yb = yearOf(m.born), yd = yearOf(m.died);
-  if (yb || yd){ const t = document.createElementNS('http://www.w3.org/2000/svg','text'); t.setAttribute('x',120); t.setAttribute('y',346); t.setAttribute('text-anchor','middle'); t.setAttribute('fill','#efeaf6'); t.setAttribute('font-size','15'); t.setAttribute('font-family', ENG); t.textContent = (yb||'?') + ' — ' + (yd||'?'); s.querySelector('#yr').appendChild(t); }
+  if (yb || yd){ const t = document.createElementNS(SVGNS, 'text'); t.setAttribute('x', 120); t.setAttribute('y', 345); t.setAttribute('text-anchor', 'middle'); t.setAttribute('fill', 'rgba(220,214,196,.8)'); t.setAttribute('font-size', '15'); t.setAttribute('font-family', ENG); t.textContent = (yb || '?') + ' — ' + (yd || '?'); s.querySelector('#yr').appendChild(t); }
   return s;
 }
+function leavesSvg(level){ const n = level === 1 ? 6 : 14; let p = ''; for (let i = 0; i < n; i++){ const x = 10 + hash('cl' + i)*340, y = 8 + hash('cy' + i)*16, r = hash('cr' + i)*180; p += `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="7" ry="3.2" transform="rotate(${r.toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)})" fill="${['#7a5a2e','#8f6a35','#5e4a2a'][i%3]}"/>`; }
+  const s = svg(`<svg class="leaves" viewBox="0 0 360 30" preserveAspectRatio="none" aria-hidden="true">${p}</svg>`); return s; }
 function openStone(mid, confirmDel){
   const m = D.memorials.find(x => x.id === mid); if (!m) return;
-  const tl = tally(mid), items = h('div', {class:'items'});
+  const tl = tally(mid), lv = leafLevel(m), qm = isQingming(), items = h('div', { class:'items' });
   for (let i = 0; i < Math.min(tl.lit, 4); i++) items.append(ITEM.candle());
   if (tl.incense) items.append(ITEM.incense());
   for (let i = 0; i < Math.min(tl.flowers, 5); i++) items.append(ITEM.flower());
-  const fd = fullDate(m.died), jiri = fd ? (daysTo(fd.m, fd.d) ? '忌日 ' + fd.m + ' 月 ' + fd.d + ' 日，还有 ' + daysTo(fd.m, fd.d) + ' 天' : '今天是TA的忌日') : null;
-  const bits = [lifespan(m), m.place ? '安葬于 ' + m.place : null, jiri].filter(Boolean);
-  const counts = []; if (tl.flowers) counts.push(tl.flowers + ' 束花'); if (tl.lit) counts.push('此刻 ' + tl.lit + ' 支烛燃着'); if (tl.incense) counts.push('香正燃');
+  const altar = h('div', { class:'altar', id:'altar' }, items, lv ? leavesSvg(lv) : null);
+  const fd = fullDate(m.died), dj = fd ? daysTo(fd.m, fd.d) : null;
+  const bits = [lifespan(m), m.place ? '安葬于 ' + m.place : null, fd ? (dj ? '忌日 ' + fd.m + ' 月 ' + fd.d + ' 日，还有 ' + dj + ' 天' : '今天是TA的忌日') : null].filter(Boolean);
+  const counts = []; if (tl.flowers) counts.push(tl.flowers + ' 束花'); if (tl.lit) counts.push('此刻 ' + tl.lit + ' 支烛燃着'); if (tl.incense) counts.push('香正燃'); if (lv) counts.push(lv === 1 ? '碑前有些落叶' : '碑前积了很多落叶，好久没人来了');
+  // 清明 ritual: sweep, offer flowers, offer incense
+  const steps = qm ? h('div', { class:'steps' }, h('b', null, '清明扫墓'),
+    ...[['sweep','扫墓'],['flower','献花'],['incense','上香']].map(([k, n], i) => h('span', { class: myToday(mid, k) ? 'done' : '' }, (myToday(mid, k) ? '✓ ' : (i + 1) + ' ') + n))) : null;
+  const nextQ = qm ? ['sweep','flower','incense'].find(k => !myToday(mid, k)) : (lv ? 'sweep' : null);
+  const slot = (k, label, sub) => h('button', { class:'slot' + (nextQ === k ? ' hint' : ''), onclick: e => offer(m, k, e.currentTarget) }, ITEM[k](), label, h('small', null, sub));
   const mine = D.owner || (D.me && m.createdBy === D.me);
-  let storyOpen = false;
-  const story = h('div', {class:'story', hidden:true}, (m.epitaph ? '「' + m.epitaph + '」\n\n' : '') + (m.story || '还没有写下TA的故事。') + '\n\n—— ' + (m.from ? m.from + ' 立' : '立碑') + ' · ' + ago(m.createdAt));
-  const el = h('div', {class:'closeup', role:'dialog', 'aria-modal':'true', 'aria-label': m.name},
-    h('div', {class:'stage', onclick: e => { if (e.target.classList.contains('stage')) closeLayer(); }}, stoneSvg(m), h('div', {class:'altar', id:'altar'}, items)),
-    h('div', {class:'under'},
-      h('div', {class:'cu-meta'}, bits.join(' · '), h('br'), counts.length ? counts.join(' · ') : '还没有人来过，你是第一个来看TA的人'),
-      h('div', {class:'bag'},
-        h('button', {class:'slot', onclick: e => offer(m, 'flower', e.currentTarget)}, ITEM.flower(), '献花', h('small', null, '一直摆着')),
-        h('button', {class:'slot', onclick: e => offer(m, 'candle', e.currentTarget)}, ITEM.candle(), '点烛', h('small', null, '亮 24 小时')),
-        h('button', {class:'slot', onclick: e => offer(m, 'incense', e.currentTarget)}, ITEM.incense(), '上香', h('small', null, '燃 1 小时'))),
+  let open = false;
+  const story = h('div', { class:'story', hidden:true }, (m.epitaph ? '「' + m.epitaph + '」\n\n' : '') + (m.story || '还没有写下TA的故事。') + '\n\n—— ' + (m.from ? m.from + ' 立' : '立碑') + ' · ' + ago(m.createdAt));
+  openLayer(h('div', { class:'closeup', role:'dialog', 'aria-modal':'true', 'aria-label': m.name },
+    h('div', { class:'stage', onclick: e => { if (e.target.classList.contains('stage')) closeLayer(); } }, stoneSvg(m), altar),
+    h('div', { class:'under' },
+      bits.length || counts.length ? h('div', { class:'cu-meta' }, bits.join(' · '), bits.length ? h('br') : null, counts.length ? counts.join(' · ') : '还没有人来过，你是第一个来看TA的人') : null,
+      steps,
+      h('div', { class:'bag' },
+        (lv || qm) ? slot('sweep', '扫墓', lv ? '扫去落叶' : '擦一擦碑') : null,
+        slot('flower', '献花', '一直摆着'), slot('candle', '点烛', '亮 24 小时'), slot('incense', '上香', '燃 1 小时')),
       story,
-      h('div', {class:'cu-actions'},
-        h('button', {class:'btn ghost', onclick: e => { storyOpen = !storyOpen; story.hidden = !storyOpen; e.currentTarget.textContent = storyOpen ? '收起' : 'TA的故事'; }}, 'TA的故事'),
-        h('button', {class:'btn ghost', onclick: () => openTree(m.id)}, '写纸条给TA'),
-        h('button', {class:'btn', onclick: closeLayer}, '起身')),
-      mine ? h('div', {class:'cu-actions'}, confirmDel
-        ? h('span', {class:'confirm'}, '移除后，碑前的花烛和纸条也会一起清掉。', h('button', {class:'link warn', onclick: () => removeStone(m)}, '确定移除'), h('button', {class:'link', onclick: () => openStone(mid)}, '算了'))
-        : h('button', {class:'link warn', onclick: () => openStone(mid, true)}, '移除这座碑')) : null));
-  openLayer(el);
+      h('div', { class:'cu-actions' },
+        h('button', { class:'btn ghost', onclick: e => { open = !open; story.hidden = !open; e.currentTarget.textContent = open ? '收起' : 'TA的故事'; } }, 'TA的故事'),
+        h('button', { class:'btn ghost', onclick: () => openTree(m.id) }, '写纸条'),
+        h('button', { class:'btn', onclick: closeLayer }, '起身')),
+      mine ? h('div', { class:'cu-actions' }, confirmDel
+        ? h('span', { class:'confirm' }, '移除后，碑前的花烛和纸条也会一起清掉。', h('button', { class:'link warn', onclick: () => removeStone(m) }, '确定移除'), h('button', { class:'link', onclick: () => openStone(mid) }, '算了'))
+        : h('button', { class:'link warn', onclick: () => openStone(mid, true) }, '移除这座碑')) : null)));
 }
 const cool = {};
 async function offer(m, kind, btn){
   if (!guardWrite()) return;
-  const k = m.id + kind; if (cool[k] && Date.now() - cool[k] < 3000){ toast('心意已经送到啦'); return; } cool[k] = Date.now();
-  // fly the item onto the altar
+  const k = m.id + kind; if (cool[k] && Date.now() - cool[k] < 3000){ toast('心意已经送到了'); return; } cool[k] = Date.now();
   const a = $('altar'), r1 = btn.getBoundingClientRect(), r2 = a.getBoundingClientRect();
-  const f = ITEM[kind](); f.classList.add('fly'); f.style.cssText = `left:${r1.left + r1.width/2 - 20}px;top:${r1.top + 10}px;width:40px;--dx:${r2.left + r2.width/2 - r1.left - r1.width/2 + (Math.random()-.5)*120}px;--dy:${r2.top - r1.top - 30}px`;
-  document.body.append(f); setTimeout(() => f.remove(), 750);
-  Snd.bell(kind === 'incense' ? 523 : kind === 'candle' ? 659 : 784);
+  if (kind === 'sweep'){ const lv = a.querySelector('.leaves'); if (lv){ lv.style.transition = 'transform .8s, opacity .8s'; lv.style.transform = 'translateX(60px)'; lv.style.opacity = '0'; } Snd.sweep(); }
+  else { const f = ITEM[kind](); f.classList.add('fly'); f.style.cssText = `left:${r1.left + r1.width/2 - 20}px;top:${r1.top + 10}px;width:40px;--dx:${r2.left + r2.width/2 - r1.left - r1.width/2 + (Math.random() - .5)*120}px;--dy:${r2.top - r1.top - 30}px`; document.body.append(f); setTimeout(() => f.remove(), 750);
+    Snd.bell(kind === 'incense' ? 523 : kind === 'candle' ? 659 : 784); }
   P.kneelT = 1.2;
-  const doc = { memorialId: m.id, gardenId: m.gardenId, kind, by: D.me, createdAt: Date.now() };
-  try { await db.doc('tributes/' + rid()).set(doc);
-    const i = memorialsOf(m.gardenId).findIndex(x => x.id === m.id); for (let n = 0; n < 12; n++) particles.push({k: n % 4 ? 'spark' : 'heart', x: slotX(i) + (Math.random()-.5)*60*U, y: GY - Math.random()*40*U, vx:(Math.random()-.5)*20, vy:-25 - Math.random()*30, life:1});
-    setTimeout(() => { if ($('altar')) openStone(m.id); }, 700);
+  const i = memorialsOf(m.gardenId).findIndex(x => x.id === m.id);
+  if (kind === 'sweep') { sweepFx = { id: m.id, t: performance.now() }; for (let n = 0; n < 10; n++) particles.push({ k:'leaf', x: slotX(i) + (Math.random() - .5)*60*U, y: GY + 10*U, vx: 40 + Math.random()*60, vy: -40 - Math.random()*30, life:1, ph:Math.random()*3 }); }
+  try { await db.doc('tributes/' + rid()).set({ memorialId: m.id, gardenId: m.gardenId, kind, by: D.me, createdAt: Date.now() });
+    if (kind !== 'sweep') for (let n = 0; n < 12; n++) particles.push({ k:'spark', x: slotX(i) + (Math.random() - .5)*60*U, y: GY - Math.random()*30*U, vx:(Math.random() - .5)*20, vy:-20 - Math.random()*30, life:1 });
+    if (kind === 'sweep') toast('碑前扫干净了');
+    setTimeout(() => { if ($('altar')) openStone(m.id); }, kind === 'sweep' ? 900 : 700);
   } catch(e){ writeErr(e); }
 }
 async function removeStone(m){
-  try { for (const t of tributesOf(m.id)) await db.doc('tributes/' + t.id).delete(); await db.doc('memorials/' + m.id).delete(); closeLayer(); toast('这座碑已移除'); }
-  catch(e){ writeErr(e); }
+  try { for (const t of tributesOf(m.id)) await db.doc('tributes/' + t.id).delete(); await db.doc('memorials/' + m.id).delete();
+    const rest = memorialsOf(m.gardenId).filter(x => x.id !== m.id); const g = gardenOf(m.gardenId);
+    if (!rest.length && g && canTend(g)){ await db.doc('gardens/' + g.id).delete(); closeLayer(); leaveGarden(); toast('碑和园子都已移除'); return; }
+    closeLayer(); toast('这座碑已移除');
+  } catch(e){ writeErr(e); }
 }
 
 /* --- tree of notes --- */
 function openTree(toMid, delKey){
-  const ms = memorialsOf(G.gid), notes = notesOf(G.gid).slice().sort((a,b) => b.createdAt - a.createdAt);
+  const ms = memorialsOf(G.gid), notes = notesOf(G.gid).slice().sort((a, b) => b.createdAt - a.createdAt), g = gardenOf(G.gid);
   const name = id => (D.memorials.find(m => m.id === id) || {}).name || 'TA';
-  const g = gardenOf(G.gid);
-  const list = notes.length ? h('div', {class:'notes'}, notes.map(n => h('div', {class:'note', style:'--r:' + ((hash(n.id) - .5)*5).toFixed(1) + 'deg'},
-      h('div', {class:'to'}, '给 ' + name(n.memorialId)),
-      h('div', {class:'t'}, n.text),
-      h('div', {class:'f'}, h('span', null, (n.from || '一位访客') + ' · ' + ago(n.createdAt)),
+  const list = notes.length ? h('div', { class:'notes' }, notes.map(n => h('div', { class:'note', style:'--r:' + ((hash(n.id) - .5)*5).toFixed(1) + 'deg' },
+      h('div', { class:'to' }, '给 ' + name(n.memorialId)), h('div', { class:'t' }, n.text),
+      h('div', { class:'f' }, h('span', null, (n.from || '一位访客') + ' · ' + ago(n.createdAt)),
         (D.owner || (D.me && (n.by === D.me || (g && g.createdBy === D.me)))) ? (delKey === n.id
-          ? h('span', null, h('button', {class:'link warn', onclick: () => delNote(n)}, '确定摘下'), ' ', h('button', {class:'link', onclick: () => openTree(toMid)}, '算了'))
-          : h('button', {class:'link warn', onclick: () => openTree(toMid, n.id)}, '摘下')) : null))))
-    : h('p', {class:'empty-note'}, '树上还没有纸条。写下第一张，挂在思念树上吧。');
-  const form = ms.length ? h('form', {class:'form', onsubmit: e => { e.preventDefault(); sendNote(); }},
-      h('label', null, '写给', h('select', {id:'n-to'}, ms.map(m => { const o = h('option', {value: m.id}, m.name); if (m.id === toMid) o.selected = true; return o; }))),
-      h('textarea', {id:'n-text', rows:'3', maxlength:'300', placeholder:'想对TA说的话……', required:true}),
-      h('div', {class:'row'}, h('input', {class:'tx', id:'n-from', maxlength:'20', placeholder:'署名，例如：孙女 小雨', value: lsGet('ny-from'), style:'flex:1 1 160px;min-width:0'}), h('button', {class:'btn', type:'submit'}, '挂上去')))
-    : h('p', {class:'empty-note'}, '园中还没有碑。先在小路尽头立一座碑，才能给TA写纸条。');
-  openLayer(sheet(h('h2', null, '思念树'), h('p', {class:'lead'}, '每一张纸条都挂在这棵树上，来园里的人都能看到。'), list, form));
+          ? h('span', null, h('button', { class:'link warn', onclick: () => delNote(n) }, '确定摘下'), ' ', h('button', { class:'link', onclick: () => openTree(toMid) }, '算了'))
+          : h('button', { class:'link warn', onclick: () => openTree(toMid, n.id) }, '摘下')) : null))))
+    : h('p', { class:'empty-note' }, '树上还没有纸条。写下第一张，挂在思念树上吧。');
+  const form = ms.length ? h('form', { class:'form', onsubmit: e => { e.preventDefault(); sendNote(); } },
+      ms.length > 1 ? h('label', null, '写给', h('select', { id:'n-to' }, ms.map(m => { const o = h('option', { value: m.id }, m.name); if (m.id === toMid) o.selected = true; return o; }))) : h('input', { type:'hidden', id:'n-to', value: ms[0].id }),
+      h('textarea', { id:'n-text', rows:'3', maxlength:'300', placeholder:'想对' + (ms.length > 1 ? 'TA' : ms[0].name) + '说的话……', required:true }),
+      h('div', { class:'row' }, h('input', { class:'tx', id:'n-from', maxlength:'20', placeholder:'署名，例如：孙女 小雨', value: lsGet('ny-from'), style:'flex:1 1 160px;min-width:0' }), h('button', { class:'btn', type:'submit' }, '挂上去')))
+    : null;
+  openLayer(sheet(h('h2', null, '思念树'), h('p', { class:'lead' }, '每一张纸条都挂在这棵树上，来园里的人都能看到。'), list, form));
 }
 async function sendNote(){
   if (!guardWrite()) return;
   const text = $('n-text').value.trim(), to = $('n-to').value, from = $('n-from').value.trim(); if (!text) return; lsSet('ny-from', from);
-  try { await db.doc('tributes/' + rid()).set({ memorialId: to, gardenId: G.gid, kind:'message', text: text.slice(0,300), from: from.slice(0,20), by: D.me, createdAt: Date.now() });
-    Snd.pop(); toast('纸条挂上思念树了'); setTimeout(() => openTree(to), 150); } catch(e){ writeErr(e); }
+  try { await db.doc('tributes/' + rid()).set({ memorialId: to, gardenId: G.gid, kind:'message', text: text.slice(0, 300), from: from.slice(0, 20), by: D.me, createdAt: Date.now() }); Snd.bell(880); toast('纸条挂上思念树了'); setTimeout(() => openTree(to), 150); }
+  catch(e){ writeErr(e); }
 }
 async function delNote(n){ try { await db.doc('tributes/' + n.id).delete(); setTimeout(() => openTree(n.memorialId), 150); } catch(e){ writeErr(e); } }
 
-/* --- create stone --- */
-function openCreateStone(){
+/* --- put up a stone (this also makes the garden when there is none) --- */
+function regionSelect(sel){ return h('select', { id:'s-region' }, REGIONS.map(r => { const o = h('option', { value: r.id }, r.id === 'naihe' ? '不确定 / 不想写（放在奈何桥边）' : r.name + '（' + r.hint + '）'); if (r.id === sel) o.selected = true; return o; })); }
+function openCreateStone(opts){
   if (!guardWrite()) return;
+  const inGarden = !!opts.gardenId, g = inGarden ? gardenOf(opts.gardenId) : null;
   openLayer(sheet(
     h('h2', null, '为TA立一座碑'),
-    h('p', {class:'lead'}, '碑会立在' + gardenTitle(gardenOf(G.gid)) + '的这块空地上。'),
-    h('form', {class:'form', onsubmit: e => { e.preventDefault(); createStone(); }},
-      h('label', null, 'TA的名字', h('input', {class:'tx', id:'s-name', required:true, maxlength:'12', placeholder:'例如：陈秀英'})),
-      h('div', {class:'two'}, h('label', null, '生于', h('input', {class:'tx', id:'s-born', maxlength:'12', placeholder:'1938 或 1938-05-12'})), h('label', null, '卒于', h('input', {class:'tx', id:'s-died', maxlength:'12', placeholder:'2021 或 2021-03-02'}))),
-      h('label', null, h('span', null, '墓志铭 ', h('small', null, '一句话')), h('input', {class:'tx', id:'s-ep', maxlength:'40', placeholder:'例如：一生勤劳，爱花，爱我们。'})),
-      h('label', null, h('span', null, 'TA长眠的地方 ', h('small', null, '现实中的墓地')), h('input', {class:'tx', id:'s-place', maxlength:'40', placeholder:'例如：福建泉州 清源山'})),
-      h('label', null, h('span', null, 'TA的故事 ', h('small', null, '可以以后再写')), h('textarea', {id:'s-story', rows:'4', maxlength:'3000', placeholder:'TA年轻时……'})),
-      h('label', null, h('span', null, '立碑人'), h('input', {class:'tx', id:'s-from', maxlength:'20', placeholder:'例如：孙女 小雨', value: lsGet('ny-from')})),
-      h('div', {class:'err', id:'s-err'}),
-      h('div', {class:'row'}, h('button', {class:'btn', type:'submit', id:'s-go'}, '立碑'), h('button', {class:'link', type:'button', onclick: closeLayer}, '再想想')))));
+    h('p', { class:'lead' }, inGarden ? '碑会立在' + gardenTitle(g) + '，和家人在一起。' : '立好之后，TA会有一座自己的园子，在思念河边。把链接发给家人，大家随时都能来。'),
+    h('form', { class:'form', onsubmit: e => { e.preventDefault(); createStone(opts); } },
+      h('label', null, 'TA的名字', h('input', { class:'tx', id:'s-name', required:true, maxlength:'12', placeholder:'例如：爸爸，或 陈秀英' })),
+      inGarden ? null : h('label', null, h('span', null, 'TA长眠在哪一带 ', h('small', null, '园子会出现在河边对应的地段')), regionSelect(opts.region || 'naihe')),
+      h('details', { class:'more' }, h('summary', null, '＋ 写下更多（都可以以后再补）'),
+        h('div', { class:'form' },
+          h('div', { class:'two' }, h('label', null, '生于', h('input', { class:'tx', id:'s-born', maxlength:'12', placeholder:'1938 或 1938-05-12' })), h('label', null, '卒于', h('input', { class:'tx', id:'s-died', maxlength:'12', placeholder:'2021 或 2021-03-02' }))),
+          h('small', null, '填完整日期，忌日和生日那天园子会有特别的样子'),
+          h('label', null, h('span', null, '墓志铭 ', h('small', null, '一句话')), h('input', { class:'tx', id:'s-ep', maxlength:'40', placeholder:'例如：一生勤劳，爱花，爱我们。' })),
+          h('label', null, h('span', null, '具体的安葬地 ', h('small', null, '只有来园里的人能看到')), h('input', { class:'tx', id:'s-place', maxlength:'40', placeholder:'例如：福建泉州 清源山' })),
+          h('label', null, 'TA的故事', h('textarea', { id:'s-story', rows:'4', maxlength:'3000', placeholder:'TA年轻时……' })),
+          h('label', null, '立碑人', h('input', { class:'tx', id:'s-from', maxlength:'20', placeholder:'例如：女儿 小雨', value: lsGet('ny-from') })))),
+      h('div', { class:'err', id:'s-err' }),
+      h('div', { class:'row' }, h('button', { class:'btn', type:'submit', id:'s-go' }, '立碑'), h('button', { class:'link', type:'button', onclick: closeLayer }, '再想想')))));
+  setTimeout(() => { const n = $('s-name'); n && n.focus(); }, 60);
 }
-async function createStone(){
-  const v = id => $(id).value.trim(), name = v('s-name'), born = v('s-born'), died = v('s-died');
+async function createStone(opts){
+  const v = id => ($(id) ? $(id).value.trim() : ''), name = v('s-name'), born = v('s-born'), died = v('s-died');
   if (!name){ $('s-err').textContent = '请写下TA的名字'; return; }
   if (yearOf(born) && yearOf(died) && yearOf(died) < yearOf(born)){ $('s-err').textContent = '卒年早于生年，再看看？'; return; }
-  const btn = $('s-go'); btn.disabled = true; lsSet('ny-from', v('s-from'));
-  const id = rid();
-  try { await db.doc('memorials/' + id).set({ gardenId: G.gid, name, born, died, epitaph: v('s-ep'), place: v('s-place'), story: v('s-story'), from: v('s-from'), createdBy: D.me, createdAt: Date.now() });
-    closeLayer(); rising = { id, t: performance.now() }; Snd.bell(392); toast('碑立好了：' + name);
-  } catch(e){ btn.disabled = false; writeErr(e); }
+  const btn = $('s-go'); btn.disabled = true; btn.textContent = '正在立碑…'; if (v('s-from')) lsSet('ny-from', v('s-from'));
+  let gid = opts.gardenId;
+  try {
+    if (!gid){ gid = rid(); await db.doc('gardens/' + gid).set({ name: name + '的园子', region: v('s-region') || 'naihe', createdBy: D.me, createdAt: Date.now(), decor: [{ t:'lamp', x:460 }, { t:'pine', x:60 }] });
+      // stones put up before gardens existed move in with this one
+      for (const om of D.memorials.filter(x => !x.gardenId && (D.owner || x.createdBy === D.me))){ try { await db.doc('memorials/' + om.id).update({ gardenId: gid }); for (const t of tributesOf(om.id)) await db.doc('tributes/' + t.id).update({ gardenId: gid }); } catch(e){} } }
+    const id = rid();
+    await db.doc('memorials/' + id).set({ gardenId: gid, name, born, died, epitaph: v('s-ep'), place: v('s-place'), story: v('s-story'), from: v('s-from'), createdBy: D.me, createdAt: Date.now() });
+    closeLayer(); Snd.bell(392); toast('碑立好了：' + name);
+    const go = () => { if (!gardenOf(gid) || !D.memorials.some(m => m.id === id)) return setTimeout(go, 80); if (G.gid !== gid) enterGarden(gid, id); rising = { id, t: performance.now() }; };
+    go();
+  } catch(e){ btn.disabled = false; btn.textContent = '立碑'; writeErr(e); }
 }
 
-/* --- create garden --- */
-function openCreateGarden(){
-  if (!guardWrite()) return;
-  openLayer(sheet(
-    h('h2', null, '建一座园子'),
-    h('p', {class:'lead'}, '一家人一座园子。园子会出现在河边，之后可以在里面为亲人立碑、种树、摆长椅，把链接发给家人一起来。'),
-    h('form', {class:'form', onsubmit: e => { e.preventDefault(); createGarden(); }},
-      h('label', null, h('span', null, '园子的名字 ', h('small', null, '写“陈家”，门匾上就是“陈家园”')), h('input', {class:'tx', id:'g-name', required:true, maxlength:'8', placeholder:'例如：陈家'})),
-      h('label', null, h('span', null, '一句话 ', h('small', null, '可不填')), h('input', {class:'tx', id:'g-motto', maxlength:'20', placeholder:'例如：外婆家的院子'})),
-      h('div', {class:'err', id:'g-err'}),
-      h('div', {class:'row'}, h('button', {class:'btn', type:'submit', id:'g-go'}, '建园'), h('button', {class:'link', type:'button', onclick: closeLayer}, '再想想')))));
-}
-async function createGarden(){
-  const name = $('g-name').value.trim(); if (!name){ $('g-err').textContent = '给园子起个名字吧'; return; }
-  $('g-go').disabled = true; const id = rid();
-  try { await db.doc('gardens/' + id).set({ name, motto: $('g-motto').value.trim(), createdBy: D.me, createdAt: Date.now(), decor: [{t:'lamp', x: 440}, {t:'flowers', x: 70}, {t:'cat', x: 240}] });
-    // stones put up in the old single-path version have no garden yet: move this person's into their first garden
-    for (const m of D.memorials.filter(m => !m.gardenId && (D.owner || m.createdBy === D.me))){ try { await db.doc('memorials/' + m.id).update({ gardenId: id }); for (const t of tributesOf(m.id)) await db.doc('tributes/' + t.id).update({ gardenId: id }); } catch(e){} }
-    closeLayer(); Snd.bell(440); toast(gardenTitle({name}) + '建好了');
-    const wait = () => gardenOf(id) ? enterGarden(id) : setTimeout(wait, 100); wait();
-  } catch(e){ $('g-go').disabled = false; writeErr(e); }
-}
-
-/* --- tending (decor) --- */
-function decorIcon(type){ const c = document.createElement('canvas'); c.width = 112; c.height = 112; const x = c.getContext('2d'); x.scale(2,2); drawDecorAt(x, type, 28, 54, .42, 0); return c; }
+/* --- tending --- */
+function decorIcon(type){ const c = document.createElement('canvas'); c.width = 112; c.height = 112; const x = c.getContext('2d'); x.scale(2, 2); drawDecorAt(x, type, 28, 54, .42, 0, 'summer'); return c; }
 function openTend(){
+  const g = gardenOf(G.gid);
   openLayer(sheet(
     h('h2', null, '打理园子'),
-    h('p', {class:'lead'}, '选一样东西，会摆在你站的位置。想挪走的话，进入打理状态后点它右上角的 ×。'),
-    h('div', {class:'decor'}, Object.keys(DECOR).map(k => h('button', {onclick: () => placeDecor(k)}, decorIcon(k), DECOR[k].name))),
-    h('div', {class:'row', style:'margin-top:16px'}, h('button', {class:'btn ghost', onclick: () => { G.tending = true; closeLayer(); syncHud(); }}, '只挪走东西'), h('button', {class:'link', onclick: closeLayer}, '关闭'))));
+    h('div', { class:'sec' }, h('h3', null, '园子的名字和地段'),
+      h('form', { class:'row', onsubmit: async e => { e.preventDefault(); const n = $('r-name').value.trim(); if (!n) return; try { await db.doc('gardens/' + g.id).update({ name: n, motto: $('r-motto').value.trim(), region: $('s-region').value }); toast('改好了：' + gardenTitle({ name: n })); closeLayer(); } catch(err){ writeErr(err); } } },
+        h('input', { class:'tx', id:'r-name', maxlength:'10', value: g.name || '', style:'flex:1 1 140px;min-width:0', 'aria-label':'园子的名字' }),
+        h('input', { class:'tx', id:'r-motto', maxlength:'20', value: g.motto || '', placeholder:'一句话（可不填）', style:'flex:1 1 160px;min-width:0', 'aria-label':'一句话' }),
+        h('label', { style:'flex:1 1 100%;display:grid;gap:5px;font-size:14px' }, '在河边的哪一带', regionSelect(regionOf(g).id)),
+        h('button', { class:'btn', type:'submit' }, '保存'))),
+    h('div', { class:'sec' }, h('h3', null, '添置'), h('p', { class:'lead', style:'margin:0' }, '会摆在你站的位置。想挪走的话，点「挪走东西」，再点它右上角的 ×。'),
+      h('div', { class:'decor' }, Object.keys(DECOR).map(k => h('button', { onclick: () => placeDecor(k) }, decorIcon(k), DECOR[k])))),
+    h('div', { class:'row', style:'margin-top:16px' }, h('button', { class:'btn ghost', onclick: () => { G.tending = true; closeLayer(); syncHud(); } }, '挪走东西'), h('button', { class:'link', onclick: closeLayer }, '关闭'))));
 }
-async function saveDecor(decor){ const g = gardenOf(G.gid); try { await db.doc('gardens/' + g.id).update({ decor }); } catch(e){ writeErr(e); } }
-async function placeDecor(type){
-  const g = gardenOf(G.gid); const decor = (g.decor || []).slice();
-  if (type === 'cat' && decor.some(d => d.t === 'cat')){ toast('园子里已经有一只小猫啦'); return; }
+async function saveDecor(decor){ try { await db.doc('gardens/' + G.gid).update({ decor }); } catch(e){ writeErr(e); } }
+async function placeDecor(type){ const g = gardenOf(G.gid), decor = (g.decor || []).slice();
+  if (type === 'cat' && decor.some(d => d.t === 'cat')){ toast('园子里已经有一只小猫了'); return; }
   if (decor.length >= 30){ toast('园子摆满了，先挪走一些吧'); return; }
-  decor.push({ t: type, x: Math.round(P.x + P.face*40*U) }); G.tending = true; closeLayer(); syncHud(); Snd.pop(); await saveDecor(decor);
-}
-async function removeDecor(d){ const g = gardenOf(G.gid); await saveDecor((g.decor || []).filter(x => x !== d)); Snd.pop(); }
+  decor.push({ t: type, x: Math.round(P.x + P.face*44*U) }); closeLayer(); Snd.bell(990); await saveDecor(decor); }
+async function removeDecor(d){ const g = gardenOf(G.gid); await saveDecor((g.decor || []).filter(x => x !== d)); }
 
 /* --- river lanterns --- */
 function openRiver(){
   if (!guardWrite()) return;
-  openLayer(sheet(
-    h('h2', null, '放一盏河灯'),
-    h('p', {class:'lead'}, '河灯会顺着河慢慢漂三天，所有来念园的人都能看见。写一句话给想念的人吧。'),
-    h('form', {class:'form', onsubmit: e => { e.preventDefault(); sendLantern(); }},
-      h('textarea', {id:'l-text', rows:'2', maxlength:'40', placeholder:'例如：爸，家里一切都好。', required:true}),
-      h('div', {class:'row'}, h('input', {class:'tx', id:'l-from', maxlength:'20', placeholder:'署名（可不填）', value: lsGet('ny-from'), style:'flex:1 1 160px;min-width:0'}), h('button', {class:'btn', type:'submit'}, '放灯')))));
+  openLayer(sheet(h('h2', null, '放一盏河灯'), h('p', { class:'lead' }, '河灯从奈何桥边放下，顺着思念河慢慢漂三天，所有来念园的人都能看见。'),
+    h('form', { class:'form', onsubmit: e => { e.preventDefault(); sendLantern(); } },
+      h('textarea', { id:'l-text', rows:'2', maxlength:'40', placeholder:'例如：爸，家里一切都好。', required:true }),
+      h('div', { class:'row' }, h('input', { class:'tx', id:'l-from', maxlength:'20', placeholder:'署名（可不填）', value: lsGet('ny-from'), style:'flex:1 1 160px;min-width:0' }), h('button', { class:'btn', type:'submit' }, '放灯')))));
 }
-async function sendLantern(){
-  const text = $('l-text').value.trim(); if (!text) return; const from = $('l-from').value.trim();
-  try { await db.doc('lanterns/' + rid()).set({ text: text.slice(0,40), from: from.slice(0,20), by: D.me, createdAt: Date.now() }); closeLayer(); Snd.bell(880); toast('河灯放下去了'); }
-  catch(e){ writeErr(e); }
-}
-function openLantern(l){
-  const mine = D.owner || (D.me && l.by === D.me);
-  openLayer(sheet(h('h2', null, '一盏河灯'), h('p', {class:'lead', style:'font-size:18px;color:var(--text);white-space:pre-wrap'}, l.text), h('p', {class:'lead'}, (l.from || '一位访客') + ' · ' + ago(l.createdAt)),
-    mine ? h('button', {class:'link warn', onclick: async () => { try { await db.doc('lanterns/' + l.id).delete(); closeLayer(); } catch(e){ writeErr(e); } }}, '收回这盏灯') : null));
-}
+async function sendLantern(){ const text = $('l-text').value.trim(); if (!text) return; const from = $('l-from').value.trim();
+  try { await db.doc('lanterns/' + rid()).set({ text: text.slice(0, 40), from: from.slice(0, 20), by: D.me, createdAt: Date.now() }); closeLayer(); Snd.bell(880); toast('河灯放下去了');
+    const nh = LAYOUT.regions.find(r => r.r.id === 'naihe'); if (nh){ mapCam.x = nh.start + (nh.end - nh.start)/2 - W/MS/2; } } catch(e){ writeErr(e); } }
+function openLantern(l){ const mine = D.owner || (D.me && l.by === D.me);
+  openLayer(sheet(h('h2', null, '一盏河灯'), h('p', { class:'lead', style:'font-size:19px;color:var(--paper);font-family:var(--engrave);white-space:pre-wrap' }, l.text), h('p', { class:'lead' }, (l.from || '一位访客') + ' · ' + ago(l.createdAt)),
+    mine ? h('button', { class:'link warn', onclick: async () => { try { await db.doc('lanterns/' + l.id).delete(); closeLayer(); } catch(e){ writeErr(e); } } }, '收回这盏灯') : null)); }
 
 /* --- find --- */
 function openFind(){
-  const list = h('div', {class:'list'});
-  const fill = q => {
-    const rows = [];
-    D.gardens.forEach(g => { const ms = memorialsOf(g.id); if (!q || gardenTitle(g).includes(q) || ms.some(m => m.name.includes(q)))
-      rows.push(h('button', {class:'item', onclick: () => { closeLayer(); const hit = q && ms.find(m => m.name.includes(q)); enterGarden(g.id, hit && hit.id); }}, h('b', null, gardenTitle(g)), h('span', null, ms.map(m => m.name).join('、') || '还没有碑'))); });
-    list.replaceChildren(...(rows.length ? rows : [h('p', {class:'empty-note'}, D.gardens.length ? '没有找到。' : '还没有园子。回到地图，点虚线处建第一座。')]));
-  };
-  openLayer(sheet(h('h2', null, '寻找'), h('p', {class:'lead'}, '输入园子的名字或亲人的名字。'), h('input', {class:'tx', id:'f-q', type:'search', placeholder:'例如：陈家 或 陈秀英', oninput: e => fill(e.target.value.trim())}), list));
+  const list = h('div', { class:'list' });
+  const fill = q => { const rows = [];
+    D.gardens.forEach(g => { const ms = memorialsOf(g.id); if (!q || gardenTitle(g).includes(q) || ms.some(m => m.name.includes(q)) || regionOf(g).name.includes(q))
+      rows.push(h('button', { class:'item', onclick: () => { closeLayer(); const hit = q && ms.find(m => m.name.includes(q)); enterGarden(g.id, hit && hit.id); } }, h('b', null, gardenTitle(g)), h('span', null, regionOf(g).name + ' · ' + (ms.map(m => m.name).join('、') || '还没有碑')))); });
+    list.replaceChildren(...(rows.length ? rows : [h('p', { class:'empty-note' }, D.gardens.length ? '没有找到。' : '还没有园子。点右上角「立碑」，为TA立下第一座碑。')])); };
+  openLayer(sheet(h('h2', null, '寻找'), h('p', { class:'lead' }, '输入亲人的名字、园子的名字，或者地段（比如“华南”）。'), h('input', { class:'tx', id:'f-q', type:'search', placeholder:'例如：陈秀英', oninput: e => fill(e.target.value.trim()) }), list));
   fill('');
 }
 
 /* ===================== start & data ===================== */
-function start(){ if (G.started) return; G.started = true; Snd.init(); $('intro').classList.add('gone'); setTimeout(() => $('intro').remove(), 900); syncHud(); }
+function start(){ if (G.started) return; G.started = true; Snd.init(); $('intro').classList.add('gone'); setTimeout(() => $('intro').remove(), 1000); syncHud(); }
 $('start').onclick = start;
-
-async function resolveNames(peers){ if (!user) return; const ids = [...new Set(peers.map(p => p.by).filter(id => id && !(id in G.names)))]; if (!ids.length) return;
-  try { const ps = await user.profiles(ids); for (const id of ids) G.names[id] = (ps[id] && ps[id].name) || ''; } catch(e){} }
-
+async function resolveNames(peers){ if (!user) return; const ids = [...new Set(peers.map(p => p.by).filter(id => id && !(id in G.names)))]; if (!ids.length) return; try { const ps = await user.profiles(ids); for (const id of ids) G.names[id] = (ps[id] && ps[id].name) || ''; } catch(e){} }
+function readHash(){ const hs = location.hash; if (hs === '#qingming'){ G.forceQM = true; syncHud(); return null; } const m = hs.match(/^#g-([a-z0-9]+)$/); return m ? m[1] : null; }
 (async function boot(){
   requestAnimationFrame(frame);
+  readHash(); syncHud();
   if (!window.claude || !claude.use){ D.noDb = true; $('intro-note').textContent = '登录 claude.ai 后才能进园'; return; }
   const [d, u, r] = await Promise.all([claude.use('db'), claude.use('user'), claude.use('room')]);
   db = d; user = u; room = r;
@@ -909,18 +1003,19 @@ async function resolveNames(peers){ if (!user) return; const ids = [...new Set(p
   const got = {};
   const timer = setTimeout(() => { if (!D.loaded) toast('园子的内容还没加载出来，网络恢复后会自动出现'); }, 10000);
   const done = k => { got[k] = true; if (got.g && got.m && got.t && got.l && !D.loaded){ D.loaded = true; clearTimeout(timer); afterLoad(); } };
-  const sub = (k, q, set) => q.onSnapshot(s => { set(s.docs.map(x => Object.assign({id:x.id}, x.data()))); if (!s.metadata.fromCache) done(k); syncHud(); }, () => done(k));
-  sub('g', db.collection('gardens').orderBy('createdAt','asc').limit(500), v => D.gardens = v);
-  sub('m', db.collection('memorials').orderBy('createdAt','asc').limit(1000), v => D.memorials = v);
-  sub('t', db.collection('tributes').orderBy('createdAt','desc').limit(1000), v => D.tributes = v);
-  sub('l', db.collection('lanterns').orderBy('createdAt','desc').limit(200), v => D.lanterns = v);
-  if (room){ room.onPeers(ch => { G.lobby = ch.peers.slice(); }, () => {}); }
+  const sub = (k, q, set) => q.onSnapshot(s => { set(s.docs.map(x => Object.assign({ id: x.id }, x.data()))); if (!s.metadata.fromCache) done(k); syncHud(); }, () => done(k));
+  sub('g', db.collection('gardens').orderBy('createdAt', 'asc').limit(500), v => D.gardens = v);
+  sub('m', db.collection('memorials').orderBy('createdAt', 'asc').limit(1000), v => D.memorials = v);
+  sub('t', db.collection('tributes').orderBy('createdAt', 'desc').limit(1000), v => D.tributes = v);
+  sub('l', db.collection('lanterns').orderBy('createdAt', 'desc').limit(200), v => D.lanterns = v);
+  if (room) room.onPeers(ch => { G.lobby = ch.peers.slice(); }, () => {});
 })();
 function afterLoad(){
-  const m = location.hash.match(/^#g-([a-z0-9]+)$/);
-  if (m && gardenOf(m[1])) { enterGarden(m[1]); return; }
-  if (D.gardens.length){ const p = gardenPos(D.gardens.length - 1); mapCam.x = p.x - W/MS/2; }
+  const gid = readHash(); if (gid && gardenOf(gid)){ enterGarden(gid); return; }
+  layoutMap(); const mine = D.gardens.filter(g => g.createdBy === D.me).pop() || D.gardens[D.gardens.length - 1];
+  if (mine && LAYOUT.pos[mine.id]){ clampMap(); mapCam.x = LAYOUT.pos[mine.id].x - W/MS/2; mapCam.y = LAYOUT.pos[mine.id].y - H/MS/2; }
+  else { const nh = LAYOUT.regions.find(r => r.r.id === 'naihe'); if (nh){ clampMap(); mapCam.x = nh.start + (nh.end - nh.start)/2 - W/MS/2; } }
 }
-addEventListener('hashchange', () => { const m = location.hash.match(/^#g-([a-z0-9]+)$/); if (m && gardenOf(m[1]) && G.gid !== m[1]) enterGarden(m[1]); });
+addEventListener('hashchange', () => { const gid = readHash(); if (gid && gardenOf(gid) && G.gid !== gid) enterGarden(gid); });
 })();
 </script>
