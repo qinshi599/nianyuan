@@ -123,6 +123,12 @@ details.more .form{gap:12px}
 .slot.hint{border-color:var(--lamp);box-shadow:0 0 18px rgba(242,179,91,.3)}
 .slot svg{width:34px;height:34px}
 .slot small{font-family:var(--body);font-size:11px;color:var(--text-2);letter-spacing:0}
+.signer{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--mist)}
+.signer b{color:var(--lamp);font-weight:500}
+.signer .tx{width:min(240px,60vw);padding:7px 10px;font-size:15px}
+.tx.need{border-color:var(--lamp);box-shadow:0 0 0 3px rgba(242,179,91,.25)}
+.visits{text-align:center;font-size:12px;color:var(--text-2);line-height:1.8}
+.visits b{color:var(--mist);font-weight:500}
 .cu-meta{text-align:center;font-size:13px;color:var(--mist);line-height:1.7;opacity:.85}
 .cu-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .story{background:rgba(14,20,30,.85);border:1px solid rgba(239,230,210,.15);border-radius:4px;padding:14px 18px;font-size:15px;line-height:1.85;white-space:pre-wrap;max-height:28vh;overflow:auto;-webkit-user-select:text;user-select:text}
@@ -444,9 +450,9 @@ function drawGarden(t){
   drawTree(TREE - camX, t, notesOf(G.gid).length, near && near.type === 'tree', ssn);
   for (const d of (g.decor || [])) drawDecor(d, d.x - camX, t, ssn);
   ms.forEach((m, i) => drawStone(m, slotX(i) - camX, t, near && near.type === 'stone' && near.m.id === m.id, ssn));
-  drawSlot(slotX(ms.length) - camX, t, near && near.type === 'slot');
+  if (canTend(g)) drawSlot(slotX(ms.length) - camX, t, near && near.type === 'slot');
   for (const p of G.peers){ if (p.sameTab || !p.presence || typeof p.presence.x !== 'number') continue;
-    drawFigure(p.presence.x - camX, t, { face: p.presence.f || 1, kneel: p.presence.k || 0, walk: p.presence.w || 0, moving: !!p.presence.m, robe: peerRobe(p), name: G.names[p.by] || '一位访客' }); }
+    drawFigure(p.presence.x - camX, t, { face: p.presence.f || 1, kneel: p.presence.k || 0, walk: p.presence.w || 0, moving: !!p.presence.m, robe: peerRobe(p), name: p.presence.n || G.names[p.by] || '一位访客' }); }
   if ((g.decor || []).some(d => d.t === 'cat')) drawCat(t);
   drawFigure(P.x - camX, t, { face: P.face, kneel: P.kneel, walk: P.walk, moving: Math.abs(P.vx) > 5, robe: '#3d4a5c', me: true });
   drawParticles();
@@ -665,7 +671,7 @@ function update(dt, t){
     near = null; const reach = 84*U;
     ms.forEach((m, i) => { const sx = slotX(i); if (Math.abs(P.x - sx) < reach && (!near || Math.abs(P.x - sx) < Math.abs(P.x - near.x))) near = { type:'stone', m, x:sx }; });
     if (!near && Math.abs(P.x - TREE) < 100*U) near = { type:'tree', x:TREE };
-    if (!near && Math.abs(P.x - slotX(ms.length)) < reach + 10*U) near = { type:'slot', x:slotX(ms.length) };
+    if (!near && canTend(gardenOf(G.gid)) && Math.abs(P.x - slotX(ms.length)) < reach + 10*U) near = { type:'slot', x:slotX(ms.length) };
     if (!near && Math.abs(P.x - GATE) < 80*U) near = { type:'gate', x:GATE };
     const label = !near ? '走近' : near.type === 'stone' ? '祭拜' : near.type === 'tree' ? '纸条' : near.type === 'slot' ? '立碑' : '出园';
     const act = $('p-act'); if (act.textContent !== label) act.textContent = label; act.classList.toggle('on', !!near);
@@ -679,7 +685,7 @@ function update(dt, t){
       if (tip && near && matchMedia('(pointer:fine)').matches) tip += '（按 E）';
     }
     setBubble(tip);
-    if (groom && t - presT > 100){ presT = t; const pr = { x: Math.round(P.x), f: P.face, k: +P.kneel.toFixed(2), m: Math.abs(P.vx) > 5 ? 1 : 0, w: +P.walk.toFixed(2) };
+    if (groom && t - presT > 100){ presT = t; const pr = { n: lsGet('ny-from').slice(0, 20), x: Math.round(P.x), f: P.face, k: +P.kneel.toFixed(2), m: Math.abs(P.vx) > 5 ? 1 : 0, w: +P.walk.toFixed(2) };
       const key = JSON.stringify(pr); if (key !== G.lastPres){ G.lastPres = key; groom.presence(pr).catch(() => {}); } }
   } else {
     const orphan = D.memorials.find(m => !m.gardenId && (D.owner || m.createdBy === D.me));
@@ -727,7 +733,7 @@ function tap(sx, sy){
   const ms = memorialsOf(G.gid); let hit = null;
   ms.forEach((m, i) => { const x = slotX(i); if (Math.abs(wx - x) < 50*U && sy > b - 150*U && sy < b + 40*U) hit = { type:'stone', m, x }; });
   if (!hit && Math.abs(wx - TREE) < 100*U && sy > b - 260*U && sy < b + 20*U) hit = { type:'tree', x:TREE };
-  if (!hit && Math.abs(wx - slotX(ms.length)) < 70*U && sy > b - 90*U && sy < b + 30*U) hit = { type:'slot', x:slotX(ms.length) };
+  if (!hit && canTend(g) && Math.abs(wx - slotX(ms.length)) < 70*U && sy > b - 90*U && sy < b + 30*U) hit = { type:'slot', x:slotX(ms.length) };
   if (!hit && Math.abs(wx - GATE) < 100*U && sy > b - 200*U && sy < b + 20*U) hit = { type:'gate', x:GATE };
   if (hit){ const stand = hit.x - 46*U*(Math.sign(hit.x - P.x) || 1); if (Math.abs(stand - P.x) < 12) interact(hit); else { P.target = stand; P.pending = hit; } }
   else { P.target = Math.max(50, Math.min(gardenW() - 60, wx)); P.pending = null; }
@@ -818,6 +824,11 @@ function openStone(mid, confirmDel){
   const nextQ = qm ? ['sweep','flower','incense'].find(k => !myToday(mid, k)) : (lv ? 'sweep' : null);
   const slot = (k, label, sub) => h('button', { class:'slot' + (nextQ === k ? ' hint' : ''), onclick: e => offer(m, k, e.currentTarget) }, ITEM[k](), label, h('small', null, sub));
   const mine = D.owner || (D.me && m.createdBy === D.me);
+  const signer = h('div', { class:'signer' }); signRow(signer);
+  const VERB = { sweep:'扫墓', flower:'献花', candle:'点烛', incense:'上香' }, people = new Map();
+  tributesOf(mid).filter(t => VERB[t.kind]).sort((a, b) => b.createdAt - a.createdAt).forEach(t => { const who = t.from || '一位访客', p = people.get(who) || { who, at: t.createdAt, kinds: new Set() }; if (t.createdAt > Date.now() - 30*86400000 || !people.has(who)) p.kinds.add(t.kind); people.set(who, p); });
+  const recent = [...people.values()].slice(0, 4);
+  const visits = recent.length ? h('div', { class:'visits' }, '最近来看TA的人', h('br'), ...recent.flatMap((p, n) => [n ? h('br') : '', h('b', null, p.who), ' ' + Object.keys(VERB).filter(k => p.kinds.has(k)).map(k => VERB[k]).join('、') + ' · ' + ago(p.at)])) : null;
   let open = false;
   const story = h('div', { class:'story', hidden:true }, (m.epitaph ? '「' + m.epitaph + '」\n\n' : '') + (m.story || '还没有写下TA的故事。') + '\n\n—— ' + (m.from ? m.from + ' 立' : '立碑') + ' · ' + ago(m.createdAt));
   openLayer(h('div', { class:'closeup', role:'dialog', 'aria-modal':'true', 'aria-label': m.name },
@@ -825,9 +836,11 @@ function openStone(mid, confirmDel){
     h('div', { class:'under' },
       bits.length || counts.length ? h('div', { class:'cu-meta' }, bits.join(' · '), bits.length ? h('br') : null, counts.length ? counts.join(' · ') : '还没有人来过，你是第一个来看TA的人') : null,
       steps,
+      signer,
       h('div', { class:'bag' },
         (lv || qm) ? slot('sweep', '扫墓', lv ? '扫去落叶' : '擦一擦碑') : null,
         slot('flower', '献花', '一直摆着'), slot('candle', '点烛', '亮 24 小时'), slot('incense', '上香', '燃 1 小时')),
+      visits,
       story,
       h('div', { class:'cu-actions' },
         h('button', { class:'btn ghost', onclick: e => { open = !open; story.hidden = !open; e.currentTarget.textContent = open ? '收起' : 'TA的故事'; } }, 'TA的故事'),
@@ -837,9 +850,20 @@ function openStone(mid, confirmDel){
         ? h('span', { class:'confirm' }, '移除后，碑前的花烛和纸条也会一起清掉。', h('button', { class:'link warn', onclick: () => removeStone(m) }, '确定移除'), h('button', { class:'link', onclick: () => openStone(mid) }, '算了'))
         : h('button', { class:'link warn', onclick: () => openStone(mid, true) }, '移除这座碑')) : null)));
 }
+function signRow(el, editing){
+  const name = lsGet('ny-from').trim();
+  if (name && !editing){ el.replaceChildren('以 ', h('b', null, name), ' 的名义祭拜', h('button', { class:'link', onclick: () => signRow(el, true) }, '换个名字')); return; }
+  const inp = h('input', { class:'tx', id:'sig', maxlength:'20', value: name, placeholder:'例如：孙女 小雨', 'aria-label':'你的名字',
+    oninput: e => { e.target.classList.remove('need'); lsSet('ny-from', e.target.value.trim()); },
+    onkeydown: e => { if (e.key === 'Enter' && e.target.value.trim()){ e.preventDefault(); signRow(el); } } });
+  el.replaceChildren(h('span', null, name ? '换成：' : '留个名字，家人就知道你来过'), inp);
+  if (editing) setTimeout(() => inp.focus(), 30);
+}
 const cool = {};
 async function offer(m, kind, btn){
   if (!guardWrite()) return;
+  const from = lsGet('ny-from').trim().slice(0, 20);
+  if (!from){ const el = $('sig'); if (el){ el.classList.add('need'); el.focus(); } toast('先留个名字吧，写「一位朋友」也可以'); return; }
   const k = m.id + kind; if (cool[k] && Date.now() - cool[k] < 3000){ toast('心意已经送到了'); return; } cool[k] = Date.now();
   const a = $('altar'), r1 = btn.getBoundingClientRect(), r2 = a.getBoundingClientRect();
   if (kind === 'sweep'){ const lv = a.querySelector('.leaves'); if (lv){ lv.style.transition = 'transform .8s, opacity .8s'; lv.style.transform = 'translateX(60px)'; lv.style.opacity = '0'; } Snd.sweep(); }
@@ -848,7 +872,7 @@ async function offer(m, kind, btn){
   P.kneelT = 1.2;
   const i = memorialsOf(m.gardenId).findIndex(x => x.id === m.id);
   if (kind === 'sweep') { sweepFx = { id: m.id, t: performance.now() }; for (let n = 0; n < 10; n++) particles.push({ k:'leaf', x: slotX(i) + (Math.random() - .5)*60*U, y: GY + 10*U, vx: 40 + Math.random()*60, vy: -40 - Math.random()*30, life:1, ph:Math.random()*3 }); }
-  try { await db.doc('tributes/' + rid()).set({ memorialId: m.id, gardenId: m.gardenId, kind, by: D.me, createdAt: Date.now() });
+  try { await db.doc('tributes/' + rid()).set({ memorialId: m.id, gardenId: m.gardenId, kind, from, by: D.me, createdAt: Date.now() });
     if (kind !== 'sweep') for (let n = 0; n < 12; n++) particles.push({ k:'spark', x: slotX(i) + (Math.random() - .5)*60*U, y: GY - Math.random()*30*U, vx:(Math.random() - .5)*20, vy:-20 - Math.random()*30, life:1 });
     if (kind === 'sweep') toast('碑前扫干净了');
     setTimeout(() => { if ($('altar')) openStone(m.id); }, kind === 'sweep' ? 900 : 700);
