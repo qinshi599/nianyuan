@@ -1,6 +1,6 @@
 <title>念园</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Lora:wght@500;600&family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&display=swap">
 <style>
 /* 念园 v4 — ink-wash night. One river of remembrance with 奈何桥 at its middle.
    Each memorial grows its own family garden on the bank of its region. One deliberate dark look. */
@@ -22,6 +22,14 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
+/* English: its own warm serif and normal letter spacing (the Chinese display face and wide tracking don't suit Latin text) */
+html[lang=en]{--cute:"Lora","Noto Serif SC",Georgia,serif}
+html[lang=en] .place b,html[lang=en] .chip,html[lang=en] .bubble,html[lang=en] .pb.act,html[lang=en] .card h2,html[lang=en] .btn,html[lang=en] .slot,html[lang=en] .toast,html[lang=en] .steps,html[lang=en] .sec h3,html[lang=en] .item b,html[lang=en] .decor button{letter-spacing:.01em}
+html[lang=en] .intro h1{letter-spacing:.04em;padding-left:0;font-size:clamp(46px,13vw,92px);font-weight:600}
+html[lang=en] .intro p{letter-spacing:.02em;font-size:clamp(16px,4.2vw,20px);font-style:italic}
+html[lang=en] .start{letter-spacing:.06em;font-size:18px}
+html[lang=en] .place b{font-size:22px;font-weight:600}
+html[lang=en] .slot{font-size:15px;font-weight:600}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var(--mist);font-family:var(--body);
   -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -172,6 +180,7 @@ details.more .form{gap:12px}
     <button class="chip" id="t-tend" hidden>打理</button>
     <button class="chip" id="t-find">寻找</button>
     <button class="chip" id="t-sound">♪ 开</button>
+    <button class="chip" id="t-lang" aria-label="Switch language">EN</button>
   </div>
 </div>
 <div class="bubble" id="bubble" hidden></div>
@@ -183,10 +192,11 @@ details.more .form{gap:12px}
 
 <div class="intro" id="intro">
   <div class="intro-in">
-    <h1>念园</h1>
-    <p>他们长眠在天南海北，<br>思念可以在这里相聚。</p>
+    <h1 id="intro-h">念园</h1>
+    <p id="intro-p">他们长眠在天南海北，<br>思念可以在这里相聚。</p>
     <button class="start" id="start">提灯入园</button>
     <p class="small-note" id="intro-note">一条思念河，两岸都是想念的人</p>
+    <button class="link" id="intro-lang" style="font-size:14px">English</button>
   </div>
 </div>
 
@@ -199,7 +209,11 @@ details.more .form{gap:12px}
 
 /* ===================== state ===================== */
 const D = { gardens:[], memorials:[], tributes:[], lanterns:[], loaded:false, me:null, owner:false, readOnly:false, noDb:false };
-const G = { scene:'map', gid:null, started:false, tending:false, peers:[], lobby:[], names:{}, forceQM:false };
+const G = { scene:'map', gid:null, started:false, tending:false, peers:[], lobby:[], names:{}, forceQM:false, lang:'zh' };
+/* one-tap Chinese / English: every visible string goes through L(zh, en) */
+const L = (zh, en) => G.lang === 'en' ? en : zh;
+try { G.lang = localStorage.getItem('ny-lang') || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en'); } catch(e){ G.lang = 'zh'; }
+const hasCJK = t => /[\u3400-\u9fff]/.test(t || '');
 let db = null, user = null, room = null, groom = null;
 
 /* ===================== utils ===================== */
@@ -217,16 +231,20 @@ const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7
 function hash(s){ let x = 2166136261; for (const c of String(s)) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619); } return (x >>> 0) / 4294967296; }
 function yearOf(s){ const m = String(s||'').match(/(\d{3,4})/); return m ? +m[1] : null; }
 function fullDate(s){ const m = String(s||'').match(/^(\d{4})[-./年](\d{1,2})[-./月](\d{1,2})/); return m ? {m:+m[2], d:+m[3]} : null; }
-function lifespan(m){ const b = yearOf(m.born), d = yearOf(m.died); if (!b && !d) return ''; let s = (m.born||'?') + ' — ' + (m.died||'?'); if (b && d && d >= b) s += ' · 享年 ' + (d-b) + ' 岁'; return s; }
-function ago(ts){ const s = (Date.now()-ts)/1000; if (s<60) return '刚刚'; if (s<3600) return Math.floor(s/60)+' 分钟前'; if (s<86400) return Math.floor(s/3600)+' 小时前'; if (s<172800) return '昨天'; const d = new Date(ts); return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日'; }
+function lifespan(m){ const b = yearOf(m.born), d = yearOf(m.died); if (!b && !d) return ''; let s = (m.born||'?') + ' — ' + (m.died||'?'); if (b && d && d >= b) s += L(' · 享年 ' + (d-b) + ' 岁', ' · aged ' + (d-b)); return s; }
+function ago(ts){ const s = (Date.now()-ts)/1000; if (s<60) return L('刚刚', 'just now'); if (s<3600) return L(Math.floor(s/60)+' 分钟前', Math.floor(s/60)+' min ago'); if (s<86400) return L(Math.floor(s/3600)+' 小时前', Math.floor(s/3600)+' h ago'); if (s<172800) return L('昨天', 'yesterday'); const d = new Date(ts); return L(d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日', d.toLocaleDateString('en', { year:'numeric', month:'short', day:'numeric' })); }
 function today0(){ const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
 function daysTo(mo,d){ const t0 = today0(); let t = new Date(t0.getFullYear(), mo-1, d); if (t < t0) t = new Date(t0.getFullYear()+1, mo-1, d); return Math.round((t-t0)/86400000); }
 const QM = {2026:[4,5],2027:[4,5],2028:[4,4],2029:[4,4],2030:[4,5],2031:[4,5],2032:[4,4]};
 function qmInfo(){ const t0 = today0(); for (const y of [t0.getFullYear(), t0.getFullYear()+1]){ const [m,d] = QM[y] || [4,5]; const diff = Math.round((new Date(y,m-1,d) - t0)/86400000); if (diff >= -3) return { diff, year:y }; } return { diff: 999 }; }
 function isQingming(){ return G.forceQM || Math.abs(qmInfo().diff) <= 3; }
 function season(){ if (isQingming()) return 'spring'; const m = new Date().getMonth() + 1; return m >= 3 && m <= 5 ? 'spring' : m <= 8 && m >= 6 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'; }
-const SEASON_NAME = { spring:'春', summer:'夏', autumn:'秋', winter:'冬' };
-function gardenTitle(g){ const n = (g && g.name || '').trim(); return !n ? '无名园' : /(园子?|陵|墓园)$/.test(n) ? n : /家$/.test(n) ? n + '园' : n + '的园子'; }
+const seasonName = k => L({ spring:'春', summer:'夏', autumn:'秋', winter:'冬' }[k], { spring:'Spring', summer:'Summer', autumn:'Autumn', winter:'Winter' }[k]);
+function gardenTitle(g){ const n = (g && g.name || '').trim();
+  if (!n) return L('无名园', 'A garden');
+  if (/garden/i.test(n)) return n;
+  if (G.lang === 'en'){ const m = n.match(/^(.+)的园子$/); if (m) return m[1] + "'s Garden"; return /(园子?|陵|家)$/.test(n) ? n : n + "'s Garden"; }
+  return /(园子?|陵|墓园)$/.test(n) ? n : /家$/.test(n) ? n + '园' : !hasCJK(n) ? n + "'s Garden" : n + '的园子'; }
 function lsGet(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } }
 function lsSet(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
 let toastT = 0;
@@ -277,21 +295,38 @@ const FAR = Array.from({length:40}, (_, i) => ({h:.14 + R()*.14}));
 const MID = Array.from({length:60}, (_, i) => ({h:.06 + R()*.08}));
 const TREES = Array.from({length:70}, (_, i) => ({x:i*150 + R()*90, h:.55 + R()*.6, w:.8 + R()*.5, kind: R() < .7 ? 'cypress' : 'pine'}));
 const GRASS = Array.from({length:420}, (_, i) => ({x:i*13 + R()*8, h:6 + R()*14, lean:R()*6 - 3}));
-const ENG = '"Noto Serif SC","Songti SC",serif', CUTE = '"ZCOOL KuaiLe","Noto Sans SC",sans-serif';
+const ENG = '"Noto Serif SC","Songti SC",serif', CUTE_ZH = '"ZCOOL KuaiLe","Noto Sans SC",sans-serif', CUTE_EN = '"Lora","Noto Serif SC",Georgia,serif';
+let CUTE = CUTE_ZH;
 
 /* ===================== audio ===================== */
-const Snd = { ctx:null, on: lsGet('ny-sound') !== 'off', wind:null,
+/* Soft generative music: a slow pad that drifts between four chords, with sparse pentatonic plucks, all through a long reverb. */
+const PENTA = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.25, 739.99];
+const CHORDS = [[146.83, 220, 369.99], [123.47, 185, 293.66], [98, 146.83, 246.94], [110, 164.81, 277.18]];
+const Snd = { ctx:null, on: lsGet('ny-sound') !== 'off', master:null, verb:null, ci:0, timers:[],
   init(){ if (this.ctx) return; try { this.ctx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){ return; }
-    const len = this.ctx.sampleRate*3, buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = buf.getChannelData(0); let l = 0; for (let i = 0; i < len; i++){ l = (l + (Math.random()*2-1)*.02)*.995; d[i] = l; }
-    const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true; const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 500; const g = this.ctx.createGain(); g.gain.value = this.on ? .45 : 0;
-    src.connect(f).connect(g).connect(this.ctx.destination); src.start(); this.wind = g; },
-  set(on){ this.on = on; lsSet('ny-sound', on ? 'on' : 'off'); if (this.wind) this.wind.gain.value = on ? .45 : 0; },
+    const c = this.ctx; this.master = c.createGain(); this.master.gain.value = this.on ? 1 : 0; this.master.connect(c.destination);
+    const len = c.sampleRate*4, ir = c.createBuffer(2, len, c.sampleRate); for (let ch = 0; ch < 2; ch++){ const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random()*2 - 1)*Math.pow(1 - i/len, 2.6); }
+    this.verb = c.createConvolver(); this.verb.buffer = ir; const wet = c.createGain(); wet.gain.value = .55; this.verb.connect(wet).connect(this.master);
+    if (this.on) this.play(); },
+  voice(f, at, attack, hold, release, vol, type, dry){ const c = this.ctx, o = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+    o.type = type; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.value = type === 'sine' ? 2000 : 1400;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + attack); g.gain.setValueAtTime(vol, at + attack + hold); g.gain.exponentialRampToValueAtTime(.0001, at + attack + hold + release);
+    o.connect(lp).connect(g); g.connect(this.verb); if (dry) g.connect(this.master); o.start(at); o.stop(at + attack + hold + release + .1); },
+  pad(){ if (!this.on || document.hidden) return; const at = this.ctx.currentTime + .05, ch = CHORDS[this.ci++ % CHORDS.length];
+    ch.forEach((f, i) => { this.voice(f, at, 3.5, 3, 5, .022 - i*.004, 'sine', true); this.voice(f*1.003, at, 3.5, 3, 5, .008, 'triangle', false); }); },
+  pluck(){ if (!this.on || document.hidden) return; const at = this.ctx.currentTime + .05, f = PENTA[Math.floor(Math.random()*PENTA.length)];
+    this.voice(f, at, .005, 0, 2.6, .05, 'triangle', true); this.voice(f*2, at, .005, 0, 1.2, .012, 'sine', true);
+    if (Math.random() < .3) this.voice(PENTA[Math.floor(Math.random()*PENTA.length)], at + .35, .005, 0, 2.2, .03, 'triangle', true); },
+  play(){ this.stop(); this.pad(); this.timers.push(setInterval(() => this.pad(), 9000));
+    const loop = () => { this.pluck(); this.timers.push(setTimeout(loop, 1800 + Math.random()*3200)); }; this.timers.push(setTimeout(loop, 1500)); },
+  stop(){ this.timers.forEach(t => { clearInterval(t); clearTimeout(t); }); this.timers = []; },
+  set(on){ this.on = on; lsSet('ny-sound', on ? 'on' : 'off'); if (!this.ctx) return; this.master.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, .4); if (on){ this.ctx.resume && this.ctx.resume(); this.play(); } else this.stop(); },
   tone(f, dur, vol, type){ if (!this.ctx || !this.on) return; const t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
-    o.type = type || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+dur); o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t+dur); },
-  bell(f){ f = f || 660; this.tone(f, 3, .16); this.tone(f*2.76, 1.4, .05); this.tone(f*5.4, .7, .02); },
-  sweep(){ if (!this.ctx || !this.on) return; for (let i = 0; i < 3; i++) setTimeout(() => this.tone(2000 + Math.random()*800, .12, .015, 'sawtooth'), i*140); },
-  step(){ this.tone(90 + Math.random()*30, .08, .022, 'triangle'); } };
-function syncSound(){ $('t-sound').textContent = Snd.on ? '♪ 开' : '♪ 关'; }
+    o.type = type || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+dur); o.connect(g); g.connect(this.master); g.connect(this.verb); o.start(t); o.stop(t+dur); },
+  bell(f){ f = f || 660; this.tone(f, 3, .12); this.tone(f*2.76, 1.4, .035); this.tone(f*5.4, .7, .015); },
+  sweep(){ if (!this.ctx || !this.on) return; for (let i = 0; i < 3; i++) setTimeout(() => this.tone(2000 + Math.random()*800, .12, .012, 'sawtooth'), i*140); },
+  step(){ this.tone(90 + Math.random()*30, .08, .018, 'triangle'); } };
+function syncSound(){ $('t-sound').textContent = Snd.on ? L('♪ 开', '♪ On') : L('♪ 关', '♪ Off'); }
 syncSound();
 $('t-sound').onclick = () => { Snd.init(); Snd.set(!Snd.on); syncSound(); };
 
@@ -377,7 +412,7 @@ function drawBridge(x, t){
   ctx.strokeStyle = '#4a3a2c'; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 4, y - 74); ctx.quadraticCurveTo(x, y - 20, x + 4, y + 74); ctx.stroke(); // deck crossing the river (seen from above)
   ctx.strokeStyle = '#6b5440'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 12, y - 72); ctx.quadraticCurveTo(x - 8, y - 20, x - 4, y + 72); ctx.moveTo(x + 4, y - 74); ctx.quadraticCurveTo(x + 8, y - 20, x + 12, y + 70); ctx.stroke();
   for (const k of [-1, 1]){ const lx = x + k*16, ly = y + k*-40; ctx.fillStyle = '#b8402c'; ctx.beginPath(); ctx.ellipse(lx, ly, 6, 8, 0, 0, 7); ctx.fill(); add(() => glow(lx, ly, 46, '242,140,70', .3)); }
-  ctx.font = `22px ${CUTE}`; const label = '奈何桥', tw = ctx.measureText(label).width + 22;
+  ctx.font = `22px ${CUTE}`; const label = L('奈何桥', 'Naihe Bridge'), tw = ctx.measureText(label).width + 22;
   ctx.fillStyle = 'rgba(11,16,24,.85)'; rr(ctx, x + 30, y - 110, tw, 32, 3); ctx.fill(); ctx.strokeStyle = 'rgba(242,179,91,.5)'; ctx.lineWidth = 1; ctx.stroke();
   ctx.fillStyle = '#efe6d2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, x + 30 + tw/2, y - 93);
 }
@@ -400,7 +435,7 @@ function drawGardenMark(x, y, g, t){
 }
 function drawEmptyMark(x, y, t){
   ctx.setLineDash([5,7]); ctx.strokeStyle = 'rgba(239,230,210,.28)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, y, 52, 16, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = 'rgba(239,230,210,.5)'; ctx.font = `15px ${CUTE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('＋ 在此立碑', x, y + Math.sin(t*.002 + x)*1.5);
+  ctx.fillStyle = 'rgba(239,230,210,.5)'; ctx.font = `15px ${CUTE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(L('＋ 在此立碑', '＋ Raise a stone'), x, y + Math.sin(t*.002 + x)*1.5);
 }
 function drawLotus(x, y, t, seed){
   add(() => glow(x, y - 6, 24, '255,180,100', .42));
@@ -416,7 +451,8 @@ const P = { x: 90, vx: 0, face: 1, walk: 0, kneel: 0, kneelT: 0, target: null, p
 const cat = { x: 260, face: 1, mode: 'sit' };
 const input = { l:false, r:false };
 let near = null, rising = null, particles = [], weather = [], sweepFx = null;
-const DECOR = { pine:'松树', osmanthus:'桂花树', sakura:'樱花树', willow:'柳树', lamp:'石灯笼', bench:'长椅', flowers:'花丛', cat:'小猫' };
+const DECOR_ZH = { pine:'松树', osmanthus:'桂花树', sakura:'樱花树', willow:'柳树', lamp:'石灯笼', bench:'长椅', flowers:'花丛', cat:'小猫' }, DECOR_EN = { pine:'Pine', osmanthus:'Osmanthus', sakura:'Cherry', willow:'Willow', lamp:'Stone lamp', bench:'Bench', flowers:'Flowers', cat:'Cat' };
+const DECOR = new Proxy({}, { get: (_, k) => (G.lang === 'en' ? DECOR_EN : DECOR_ZH)[k], ownKeys: () => Object.keys(DECOR_ZH), getOwnPropertyDescriptor: () => ({ enumerable:true, configurable:true }) });
 function slotX(i){ return FIRST + i*GAP*U; }
 function gardenW(){ const g = gardenOf(G.gid); let w = slotX(memorialsOf(G.gid).length) + 240*U; if (g && g.decor) for (const d of g.decor) w = Math.max(w, d.x + 160); return Math.max(w, W); }
 
@@ -452,7 +488,7 @@ function drawGarden(t){
   ms.forEach((m, i) => drawStone(m, slotX(i) - camX, t, near && near.type === 'stone' && near.m.id === m.id, ssn));
   if (canTend(g)) drawSlot(slotX(ms.length) - camX, t, near && near.type === 'slot');
   for (const p of G.peers){ if (p.sameTab || !p.presence || typeof p.presence.x !== 'number') continue;
-    drawFigure(p.presence.x - camX, t, { face: p.presence.f || 1, kneel: p.presence.k || 0, walk: p.presence.w || 0, moving: !!p.presence.m, robe: peerRobe(p), name: p.presence.n || G.names[p.by] || '一位访客' }); }
+    drawFigure(p.presence.x - camX, t, { face: p.presence.f || 1, kneel: p.presence.k || 0, walk: p.presence.w || 0, moving: !!p.presence.m, robe: peerRobe(p), name: p.presence.n || G.names[p.by] || L('一位访客', 'A visitor') }); }
   if ((g.decor || []).some(d => d.t === 'cat')) drawCat(t);
   drawFigure(P.x - camX, t, { face: P.face, kneel: P.kneel, walk: P.walk, moving: Math.abs(P.vx) > 5, robe: '#3d4a5c', me: true });
   drawParticles();
@@ -490,7 +526,7 @@ function drawGate(x, g, t, ssn, qm){
   ctx.fillRect(x - w/2 - 10*U, b - hh + 10*U, w + 20*U, 10*U);
   ctx.beginPath(); ctx.moveTo(x - w/2 - 34*U, b - hh - 4*U); ctx.quadraticCurveTo(x, b - hh - 20*U, x + w/2 + 34*U, b - hh - 4*U); ctx.lineTo(x + w/2 + 10*U, b - hh - 26*U); ctx.lineTo(x - w/2 - 10*U, b - hh - 26*U); ctx.closePath(); ctx.fill();
   if (ssn === 'winter'){ ctx.fillStyle = 'rgba(225,232,240,.6)'; ctx.beginPath(); ctx.moveTo(x - w/2 - 10*U, b - hh - 26*U); ctx.lineTo(x + w/2 + 10*U, b - hh - 26*U); ctx.lineTo(x + w/2 + 4*U, b - hh - 31*U); ctx.lineTo(x - w/2 - 4*U, b - hh - 31*U); ctx.fill(); }
-  const name = gardenTitle(g); ctx.font = `${17*U}px ${CUTE}`; const pw = Math.max(74*U, ctx.measureText(name).width + 26*U), ph = 30*U;
+  const name = gardenTitle(g); let pfs = 17*U; ctx.font = `${pfs}px ${CUTE}`; const tw0 = ctx.measureText(name).width; if (tw0 > w - 50*U){ pfs *= (w - 50*U)/tw0; ctx.font = `${pfs}px ${CUTE}`; } const pw = Math.max(74*U, ctx.measureText(name).width + 26*U), ph = 30*U;
   ctx.fillStyle = '#2a1d14'; ctx.fillRect(x - pw/2, b - hh + 24*U, pw, ph); ctx.strokeStyle = '#8c6a3d'; ctx.lineWidth = 1.5; ctx.strokeRect(x - pw/2 + 3, b - hh + 24*U + 3, pw - 6, ph - 6);
   ctx.fillStyle = '#e6c48a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(name, x, b - hh + 24*U + ph/2 + 1);
   for (const lx of [x - w/2 + 7*U, x + w/2 - 7*U]){ const ly = b - hh + 48*U + Math.sin(t*.002 + lx)*1.5;
@@ -514,7 +550,7 @@ function drawTree(x, t, n, hi, ssn){
   for (let i = 0; i < k; i++){ const nx = x + (hash('n'+i) - .5)*180*U, ny = b - 150*U + hash('m'+i)*80*U, sw = Math.sin(t*.002 + i)*.12;
     ctx.save(); ctx.translate(nx, ny); ctx.rotate(sw); ctx.strokeStyle = '#8a7356'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -8*U); ctx.lineTo(0, 0); ctx.stroke(); ctx.fillStyle = cols[i%3]; ctx.fillRect(-3.5*U, 0, 7*U, 17*U); ctx.restore(); }
   if (hi) add(() => glow(x, b - 160*U, 140*U, '242,190,120', .08));
-  ctx.font = `${13*U}px ${CUTE}`; const label = '思念树', tw = ctx.measureText(label).width + 16*U;
+  ctx.font = `${13*U}px ${CUTE}`; const label = L('思念树', 'Memory Tree'), tw = ctx.measureText(label).width + 16*U;
   ctx.fillStyle = 'rgba(11,16,24,.8)'; ctx.fillRect(x - tw/2, b - 24*U, tw, 20*U); ctx.fillStyle = '#e6d3ad'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, x, b - 14*U);
 }
 function stoneShape(x, b, w, hh){ ctx.beginPath(); ctx.moveTo(x - w/2, b); ctx.lineTo(x - w/2, b - hh + w*.42); ctx.quadraticCurveTo(x - w/2, b - hh, x, b - hh); ctx.quadraticCurveTo(x + w/2, b - hh, x + w/2, b - hh + w*.42); ctx.lineTo(x + w/2, b); ctx.closePath(); }
@@ -530,9 +566,11 @@ function drawStone(m, x, t, hi, ssn){
   stoneShape(x, b - 12*U, w, hh); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(20,24,22,.6)'; ctx.lineWidth = 1; ctx.stroke();
   if (ssn === 'winter'){ ctx.fillStyle = 'rgba(232,238,244,.75)'; ctx.beginPath(); ctx.moveTo(x - w*.42, b - 12*U - hh + w*.30); ctx.quadraticCurveTo(x - w*.38, b - 12*U - hh - 3*U, x, b - 12*U - hh - 4*U); ctx.quadraticCurveTo(x + w*.38, b - 12*U - hh - 3*U, x + w*.42, b - 12*U - hh + w*.30); ctx.quadraticCurveTo(x, b - 12*U - hh + w*.18, x - w*.42, b - 12*U - hh + w*.30); ctx.fill(); }
   ctx.fillStyle = 'rgba(30,34,32,.18)'; ctx.fillRect(x - w*.3, b - 12*U - hh + 30*U, w*.6, hh - 44*U);
-  const chars = [...m.name].slice(0, 8), area = hh - 52*U, fs = Math.min(18*U, area/chars.length*.92);
-  ctx.fillStyle = '#e9e2cf'; ctx.font = `600 ${fs}px ${ENG}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const top = b - 12*U - hh + 36*U + (area - fs*chars.length*1.05)/2; chars.forEach((c, i) => ctx.fillText(c, x, top + fs*1.05*(i + .5)));
+  ctx.fillStyle = '#e9e2cf'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (hasCJK(m.name)){ const chars = [...m.name].slice(0, 8), area = hh - 52*U, fs = Math.min(18*U, area/chars.length*.92); ctx.font = `600 ${fs}px ${ENG}`;
+    const top = b - 12*U - hh + 36*U + (area - fs*chars.length*1.05)/2; chars.forEach((c, i) => ctx.fillText(c, x, top + fs*1.05*(i + .5))); }
+  else { const lines = m.name.split(/\s+/).filter(Boolean).slice(0, 3); let fs = 14*U; ctx.font = `600 ${fs}px ${ENG}`; const wmax = Math.max(...lines.map(l => ctx.measureText(l).width)); if (wmax > w*.62) fs *= w*.62/wmax; ctx.font = `600 ${fs}px ${ENG}`;
+    const mid = b - 12*U - hh*.48; lines.forEach((l, i) => ctx.fillText(l, x, mid + (i - (lines.length - 1)/2)*fs*1.25)); }
   const yb = yearOf(m.born), yd = yearOf(m.died);
   if (yb || yd){ ctx.fillStyle = 'rgba(220,214,196,.75)'; ctx.font = `${9*U}px ${ENG}`; ctx.fillText((yb || '?') + ' — ' + (yd || '?'), x, b - 6*U); }
   ctx.restore();
@@ -561,7 +599,7 @@ function drawSlot(x, t, hi){
   ctx.fillStyle = '#2a2a22'; ctx.beginPath(); ctx.ellipse(x, b, 56*U, 10*U, 0, Math.PI, 0); ctx.fill();
   ctx.fillStyle = '#4a3523'; ctx.fillRect(x + 40*U, b - 64*U, 5*U, 64*U);
   ctx.fillStyle = hi ? '#c9a77a' : '#8f7552'; ctx.fillRect(x + 14*U, b - 72*U, 58*U, 26*U);
-  ctx.fillStyle = '#2a1d14'; ctx.font = `${12*U}px ${CUTE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('在此立碑', x + 43*U, b - 59*U);
+  ctx.fillStyle = '#2a1d14'; ctx.font = `${12*U}px ${CUTE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(L('在此立碑', 'New stone'), x + 43*U, b - 59*U);
   if (hi) add(() => glow(x, b - 40*U, 110*U, '242,190,120', .12));
 }
 function drawDecor(d, x, t, ssn){
@@ -673,23 +711,23 @@ function update(dt, t){
     if (!near && Math.abs(P.x - TREE) < 100*U) near = { type:'tree', x:TREE };
     if (!near && canTend(gardenOf(G.gid)) && Math.abs(P.x - slotX(ms.length)) < reach + 10*U) near = { type:'slot', x:slotX(ms.length) };
     if (!near && Math.abs(P.x - GATE) < 80*U) near = { type:'gate', x:GATE };
-    const label = !near ? '走近' : near.type === 'stone' ? '祭拜' : near.type === 'tree' ? '纸条' : near.type === 'slot' ? '立碑' : '出园';
+    const label = !near ? L('走近', 'Walk') : near.type === 'stone' ? L('祭拜', 'Visit') : near.type === 'tree' ? L('纸条', 'Notes') : near.type === 'slot' ? L('立碑', 'Add') : L('出园', 'Leave');
     const act = $('p-act'); if (act.textContent !== label) act.textContent = label; act.classList.toggle('on', !!near);
     let tip = '';
     if (!overlayOpen() && G.started){
-      if (near && near.type === 'stone') tip = near.m.name + (leafLevel(near.m) ? ' · 碑前积了落叶' : '');
-      else if (near && near.type === 'tree') tip = '思念树 · ' + notesOf(G.gid).length + ' 张纸条';
-      else if (near && near.type === 'slot') tip = '在这里为另一位亲人立碑';
-      else if (near && near.type === 'gate') tip = '回到思念河';
-      else if (G.tending) tip = '点摆设右上角的 × 可以挪走它';
-      if (tip && near && matchMedia('(pointer:fine)').matches) tip += '（按 E）';
+      if (near && near.type === 'stone') tip = near.m.name + (leafLevel(near.m) ? L(' · 碑前积了落叶', ' · leaves have gathered') : '');
+      else if (near && near.type === 'tree') tip = L('思念树 · ' + notesOf(G.gid).length + ' 张纸条', 'Memory Tree · ' + notesOf(G.gid).length + ' notes');
+      else if (near && near.type === 'slot') tip = L('在这里为另一位亲人立碑', 'Raise a stone for another loved one');
+      else if (near && near.type === 'gate') tip = L('回到思念河', 'Back to the river');
+      else if (G.tending) tip = L('点摆设右上角的 × 可以挪走它', 'Tap the × on an item to remove it');
+      if (tip && near && matchMedia('(pointer:fine)').matches) tip += L('（按 E）', ' (press E)');
     }
     setBubble(tip);
     if (groom && t - presT > 100){ presT = t; const pr = { n: lsGet('ny-from').slice(0, 20), x: Math.round(P.x), f: P.face, k: +P.kneel.toFixed(2), m: Math.abs(P.vx) > 5 ? 1 : 0, w: +P.walk.toFixed(2) };
       const key = JSON.stringify(pr); if (key !== G.lastPres){ G.lastPres = key; groom.presence(pr).catch(() => {}); } }
   } else {
     const orphan = D.memorials.find(m => !m.gardenId && (D.owner || m.createdBy === D.me));
-    setBubble(!overlayOpen() && G.started && D.loaded ? (orphan ? '你之前立的「' + orphan.name + '」：点右上角「立碑」或任一空地，它会和新碑放在一起' : D.gardens.length ? '点一座园子进去 · 点河面放一盏河灯' : '点河边的空地，为TA立下第一座碑') : '');
+    setBubble(!overlayOpen() && G.started && D.loaded ? (orphan ? L('你之前立的「' + orphan.name + '」：点右上角「立碑」或任一空地，它会和新碑放在一起', 'Your earlier stone “' + orphan.name + '” will move in with your next stone') : D.gardens.length ? L('点一座园子进去 · 点河面放一盏河灯', 'Tap a garden to enter · tap the river to float a lantern') : L('点河边的空地，为TA立下第一座碑', 'Tap an empty spot by the river to raise the first stone')) : '');
   }
   stepParticles(dt);
 }
@@ -761,13 +799,14 @@ function leaveGarden(){
 }
 function syncHud(){
   const inG = G.scene === 'garden', g = gardenOf(G.gid), others = G.peers.filter(p => !p.isMe).length, qi = qmInfo();
-  $('place-name').textContent = inG && g ? gardenTitle(g) : '念园';
+  $('place-name').textContent = inG && g ? gardenTitle(g) : L('念园', 'Nianyuan');
   const sub = $('place-sub'); sub.classList.toggle('fest', isQingming());
-  if (isQingming()) sub.textContent = '清明时节 · 雨纷纷' + (inG && others ? ' · 此刻还有 ' + others + ' 人在园中' : '');
-  else if (inG && g) sub.textContent = (others ? '此刻还有 ' + others + ' 人在园中 · ' : '') + SEASON_NAME[season()] + (g.motto ? ' · ' + g.motto : '');
-  else sub.textContent = (D.gardens.length ? D.gardens.length + ' 座园子 · ' : '') + (qi.diff < 999 ? '距清明 ' + qi.diff + ' 天' : '');
+  const here = n => L('此刻还有 ' + n + ' 人在园中', n + (n > 1 ? ' others' : ' other') + ' here now');
+  if (isQingming()) sub.textContent = L('清明时节 · 雨纷纷', 'Qingming · Tomb-Sweeping Day') + (inG && others ? ' · ' + here(others) : '');
+  else if (inG && g) sub.textContent = (others ? here(others) + ' · ' : '') + seasonName(season()) + (g.motto ? ' · ' + g.motto : '');
+  else sub.textContent = (D.gardens.length ? L(D.gardens.length + ' 座园子 · ', D.gardens.length + (D.gardens.length > 1 ? ' gardens · ' : ' garden · ')) : '') + (qi.diff < 999 ? L('距清明 ' + qi.diff + ' 天', 'Qingming (Tomb-Sweeping Day) in ' + qi.diff + ' days') : '');
   $('t-map').hidden = !inG; $('t-find').hidden = inG; $('t-tend').hidden = !(inG && canTend(g)); $('t-new').hidden = inG;
-  $('t-tend').classList.toggle('on', G.tending); $('t-tend').textContent = G.tending ? '打理中' : '打理';
+  $('t-tend').classList.toggle('on', G.tending); $('t-tend').textContent = G.tending ? L('打理中', 'Tending') : L('打理', 'Tend');
   $('pad').hidden = !inG || !G.started;
 }
 $('t-map').onclick = leaveGarden;
@@ -780,9 +819,9 @@ function interact(n){ if (!n) return; P.face = Math.sign(n.x - P.x) || P.face;
 /* ===================== layers ===================== */
 function openLayer(node){ $('layer').replaceChildren(node); input.l = input.r = false; }
 function closeLayer(){ $('layer').replaceChildren(); }
-function sheet(...kids){ const s = h('div', { class:'sheet', onclick: e => { if (e.target === s) closeLayer(); } }, h('div', { class:'card', role:'dialog', 'aria-modal':'true' }, h('button', { class:'x', 'aria-label':'关闭', onclick: closeLayer }, '×'), ...kids)); return s; }
-function guardWrite(){ if (D.noDb){ toast('登录 claude.ai 后才能写下内容'); return false; } if (D.readOnly){ toast('你现在只能参观；需要分享者给你“参与”权限'); return false; } return true; }
-function writeErr(e){ const c = e && e.code; if (c === 'invalid_argument' || c === 'not_granted'){ D.readOnly = true; toast('你现在只能参观；需要分享者给你“参与”权限'); } else if (c === 'quota_exceeded') toast('园中的空间已满'); else if (c === 'resource_exhausted') toast('太快了，稍等一下'); else toast('没有保存成功，请再试一次'); }
+function sheet(...kids){ const s = h('div', { class:'sheet', onclick: e => { if (e.target === s) closeLayer(); } }, h('div', { class:'card', role:'dialog', 'aria-modal':'true' }, h('button', { class:'x', 'aria-label':L('关闭', 'Close'), onclick: closeLayer }, '×'), ...kids)); return s; }
+function guardWrite(){ if (D.noDb){ toast(L('登录 claude.ai 后才能写下内容', 'Sign in to claude.ai to write here')); return false; } if (D.readOnly){ toast(L('你现在只能参观；需要分享者给你“参与”权限', 'You can only look around; ask the owner for access to take part')); return false; } return true; }
+function writeErr(e){ const c = e && e.code; if (c === 'invalid_argument' || c === 'not_granted'){ D.readOnly = true; toast(L('你现在只能参观；需要分享者给你“参与”权限', 'You can only look around; ask the owner for access to take part')); } else if (c === 'quota_exceeded') toast(L('园中的空间已满', 'There is no more room here')); else if (c === 'resource_exhausted') toast(L('太快了，稍等一下', 'Too fast — wait a moment')); else toast(L('没有保存成功，请再试一次', 'Could not save. Please try again')); }
 
 /* --- stone close-up --- */
 const ITEM = {
@@ -792,7 +831,7 @@ const ITEM = {
   incense: () => svg('<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 26V10M20 26V7M25 26V10" stroke="#8a3a26" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="9.5" r="1.4" fill="#ff9a4a"/><circle cx="20" cy="6.5" r="1.4" fill="#ff9a4a"/><circle cx="25" cy="9.5" r="1.4" fill="#ff9a4a"/><path d="M8 26h24l-3 10H11z" fill="#3b2f24"/><path d="M8 26h24" stroke="#5a4636" stroke-width="2"/></svg>'),
 };
 function stoneSvg(m){
-  const chars = [...m.name].slice(0, 8), fs = Math.min(44, 250/chars.length), snow = season() === 'winter';
+  const cjk = hasCJK(m.name), chars = [...m.name].slice(0, 8), fs = Math.min(44, 250/chars.length), snow = season() === 'winter';
   const s = svg(`<svg class="stone" viewBox="0 0 240 360" role="img"><defs><linearGradient id="sg" x1="0" x2="1"><stop offset="0" stop-color="#6c7470"/><stop offset=".45" stop-color="#8d948f"/><stop offset="1" stop-color="#555c58"/></linearGradient></defs>
     <rect x="4" y="322" width="232" height="34" rx="2" fill="#2b3330"/>
     <path d="M28 326V118Q28 30 120 30Q212 30 212 118V326Z" fill="url(#sg)" stroke="rgba(20,24,22,.6)"/>
@@ -801,7 +840,8 @@ function stoneSvg(m){
     <g id="nm"></g><g id="yr"></g></svg>`);
   s.setAttribute('aria-label', m.name);
   const g = s.querySelector('#nm'), top = 92 + (206 - fs*chars.length*1.08)/2;
-  chars.forEach((c, i) => { const t = document.createElementNS(SVGNS, 'text'); t.setAttribute('x', 120); t.setAttribute('y', top + fs*1.08*(i + .8)); t.setAttribute('text-anchor', 'middle'); t.setAttribute('fill', '#e9e2cf'); t.setAttribute('font-family', ENG); t.setAttribute('font-weight', '600'); t.setAttribute('font-size', fs); t.textContent = c; g.appendChild(t); });
+  const words = cjk ? null : m.name.split(/\s+/).filter(Boolean).slice(0, 3), wf = words ? Math.min(32, 150/(Math.max(...words.map(w => w.length))*.58)) : 0;
+  (cjk ? chars : words).forEach((c, i) => { const t = document.createElementNS(SVGNS, 'text'); t.setAttribute('x', 120); t.setAttribute('y', cjk ? top + fs*1.08*(i + .8) : 200 + (i - (words.length - 1)/2)*wf*1.3 + wf*.35); if (!cjk) t.setAttribute('data-w', '1'); t.setAttribute('text-anchor', 'middle'); t.setAttribute('fill', '#e9e2cf'); t.setAttribute('font-family', ENG); t.setAttribute('font-weight', '600'); t.setAttribute('font-size', cjk ? fs : wf); t.textContent = c; g.appendChild(t); });
   const yb = yearOf(m.born), yd = yearOf(m.died);
   if (yb || yd){ const t = document.createElementNS(SVGNS, 'text'); t.setAttribute('x', 120); t.setAttribute('y', 345); t.setAttribute('text-anchor', 'middle'); t.setAttribute('fill', 'rgba(220,214,196,.8)'); t.setAttribute('font-size', '15'); t.setAttribute('font-family', ENG); t.textContent = (yb || '?') + ' — ' + (yd || '?'); s.querySelector('#yr').appendChild(t); }
   return s;
@@ -816,55 +856,56 @@ function openStone(mid, confirmDel){
   for (let i = 0; i < Math.min(tl.flowers, 5); i++) items.append(ITEM.flower());
   const altar = h('div', { class:'altar', id:'altar' }, items, lv ? leavesSvg(lv) : null);
   const fd = fullDate(m.died), dj = fd ? daysTo(fd.m, fd.d) : null;
-  const bits = [lifespan(m), m.place ? '安葬于 ' + m.place : null, fd ? (dj ? '忌日 ' + fd.m + ' 月 ' + fd.d + ' 日，还有 ' + dj + ' 天' : '今天是TA的忌日') : null].filter(Boolean);
-  const counts = []; if (tl.flowers) counts.push(tl.flowers + ' 束花'); if (tl.lit) counts.push('此刻 ' + tl.lit + ' 支烛燃着'); if (tl.incense) counts.push('香正燃'); if (lv) counts.push(lv === 1 ? '碑前有些落叶' : '碑前积了很多落叶，好久没人来了');
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const bits = [lifespan(m), m.place ? L('安葬于 ', 'Resting in ') + m.place : null, fd ? (dj ? L('忌日 ' + fd.m + ' 月 ' + fd.d + ' 日，还有 ' + dj + ' 天', 'Anniversary ' + MON[fd.m - 1] + ' ' + fd.d + ', in ' + dj + ' days') : L('今天是TA的忌日', 'Today is their anniversary')) : null].filter(Boolean);
+  const counts = []; if (tl.flowers) counts.push(L(tl.flowers + ' 束花', tl.flowers + (tl.flowers > 1 ? ' flowers' : ' flower'))); if (tl.lit) counts.push(L('此刻 ' + tl.lit + ' 支烛燃着', tl.lit + (tl.lit > 1 ? ' candles' : ' candle') + ' burning')); if (tl.incense) counts.push(L('香正燃', 'incense burning')); if (lv) counts.push(lv === 1 ? L('碑前有些落叶', 'a few leaves have fallen') : L('碑前积了很多落叶，好久没人来了', 'leaves have piled up; no one has come in a while'));
   // 清明 ritual: sweep, offer flowers, offer incense
-  const steps = qm ? h('div', { class:'steps' }, h('b', null, '清明扫墓'),
-    ...[['sweep','扫墓'],['flower','献花'],['incense','上香']].map(([k, n], i) => h('span', { class: myToday(mid, k) ? 'done' : '' }, (myToday(mid, k) ? '✓ ' : (i + 1) + ' ') + n))) : null;
+  const steps = qm ? h('div', { class:'steps' }, h('b', null, L('清明扫墓', 'Tomb-Sweeping Day')),
+    ...[['sweep',L('扫墓', 'Sweep')],['flower',L('献花', 'Flowers')],['incense',L('上香', 'Incense')]].map(([k, n], i) => h('span', { class: myToday(mid, k) ? 'done' : '' }, (myToday(mid, k) ? '✓ ' : (i + 1) + ' ') + n))) : null;
   const nextQ = qm ? ['sweep','flower','incense'].find(k => !myToday(mid, k)) : (lv ? 'sweep' : null);
   const slot = (k, label, sub) => h('button', { class:'slot' + (nextQ === k ? ' hint' : ''), onclick: e => offer(m, k, e.currentTarget) }, ITEM[k](), label, h('small', null, sub));
   const mine = D.owner || (D.me && m.createdBy === D.me);
   const signer = h('div', { class:'signer' }); signRow(signer);
-  const VERB = { sweep:'扫墓', flower:'献花', candle:'点烛', incense:'上香' }, people = new Map();
-  tributesOf(mid).filter(t => VERB[t.kind]).sort((a, b) => b.createdAt - a.createdAt).forEach(t => { const who = t.from || '一位访客', p = people.get(who) || { who, at: t.createdAt, kinds: new Set() }; if (t.createdAt > Date.now() - 30*86400000 || !people.has(who)) p.kinds.add(t.kind); people.set(who, p); });
+  const VERB = G.lang === 'en' ? { sweep:'swept', flower:'brought flowers', candle:'lit a candle', incense:'offered incense' } : { sweep:'扫墓', flower:'献花', candle:'点烛', incense:'上香' }, people = new Map();
+  tributesOf(mid).filter(t => VERB[t.kind]).sort((a, b) => b.createdAt - a.createdAt).forEach(t => { const who = t.from || L('一位访客', 'A visitor'), p = people.get(who) || { who, at: t.createdAt, kinds: new Set() }; if (t.createdAt > Date.now() - 30*86400000 || !people.has(who)) p.kinds.add(t.kind); people.set(who, p); });
   const recent = [...people.values()].slice(0, 4);
-  const visits = recent.length ? h('div', { class:'visits' }, '最近来看TA的人', h('br'), ...recent.flatMap((p, n) => [n ? h('br') : '', h('b', null, p.who), ' ' + Object.keys(VERB).filter(k => p.kinds.has(k)).map(k => VERB[k]).join('、') + ' · ' + ago(p.at)])) : null;
+  const visits = recent.length ? h('div', { class:'visits' }, L('最近来看TA的人', 'Recent visitors'), h('br'), ...recent.flatMap((p, n) => [n ? h('br') : '', h('b', null, p.who), ' ' + Object.keys(VERB).filter(k => p.kinds.has(k)).map(k => VERB[k]).join(L('、', ', ')) + ' · ' + ago(p.at)])) : null;
   let open = false;
-  const story = h('div', { class:'story', hidden:true }, (m.epitaph ? '「' + m.epitaph + '」\n\n' : '') + (m.story || '还没有写下TA的故事。') + '\n\n—— ' + (m.from ? m.from + ' 立' : '立碑') + ' · ' + ago(m.createdAt));
+  const story = h('div', { class:'story', hidden:true }, (m.epitaph ? '「' + m.epitaph + '」\n\n' : '') + (m.story || L('还没有写下TA的故事。', 'No story written yet.')) + '\n\n—— ' + (m.from ? L(m.from + ' 立', 'Raised by ' + m.from) : L('立碑', 'Raised')) + ' · ' + ago(m.createdAt));
   openLayer(h('div', { class:'closeup', role:'dialog', 'aria-modal':'true', 'aria-label': m.name },
     h('div', { class:'stage', onclick: e => { if (e.target.classList.contains('stage')) closeLayer(); } }, stoneSvg(m), altar),
     h('div', { class:'under' },
-      bits.length || counts.length ? h('div', { class:'cu-meta' }, bits.join(' · '), bits.length ? h('br') : null, counts.length ? counts.join(' · ') : '还没有人来过，你是第一个来看TA的人') : null,
+      bits.length || counts.length ? h('div', { class:'cu-meta' }, bits.join(' · '), bits.length ? h('br') : null, counts.length ? counts.join(' · ') : L('还没有人来过，你是第一个来看TA的人', 'No one has visited yet. You are the first.')) : null,
       steps,
       signer,
       h('div', { class:'bag' },
-        (lv || qm) ? slot('sweep', '扫墓', lv ? '扫去落叶' : '擦一擦碑') : null,
-        slot('flower', '献花', '一直摆着'), slot('candle', '点烛', '亮 24 小时'), slot('incense', '上香', '燃 1 小时')),
+        (lv || qm) ? slot('sweep', L('扫墓', 'Sweep'), lv ? L('扫去落叶', 'clear the leaves') : L('擦一擦碑', 'wipe the stone')) : null,
+        slot('flower', L('献花', 'Flowers'), L('一直摆着', 'they stay')), slot('candle', L('点烛', 'Candle'), L('亮 24 小时', 'burns 24 h')), slot('incense', L('上香', 'Incense'), L('燃 1 小时', 'burns 1 h'))),
       visits,
       story,
       h('div', { class:'cu-actions' },
-        h('button', { class:'btn ghost', onclick: e => { open = !open; story.hidden = !open; e.currentTarget.textContent = open ? '收起' : 'TA的故事'; } }, 'TA的故事'),
-        h('button', { class:'btn ghost', onclick: () => openTree(m.id) }, '写纸条'),
-        h('button', { class:'btn', onclick: closeLayer }, '起身')),
+        h('button', { class:'btn ghost', onclick: e => { open = !open; story.hidden = !open; e.currentTarget.textContent = open ? L('收起', 'Hide') : L('TA的故事', 'Their story'); } }, L('TA的故事', 'Their story')),
+        h('button', { class:'btn ghost', onclick: () => openTree(m.id) }, L('写纸条', 'Write a note')),
+        h('button', { class:'btn', onclick: closeLayer }, L('起身', 'Rise'))),
       mine ? h('div', { class:'cu-actions' }, confirmDel
-        ? h('span', { class:'confirm' }, '移除后，碑前的花烛和纸条也会一起清掉。', h('button', { class:'link warn', onclick: () => removeStone(m) }, '确定移除'), h('button', { class:'link', onclick: () => openStone(mid) }, '算了'))
-        : h('button', { class:'link warn', onclick: () => openStone(mid, true) }, '移除这座碑')) : null)));
+        ? h('span', { class:'confirm' }, L('移除后，碑前的花烛和纸条也会一起清掉。', 'Flowers, candles and notes for this stone will be cleared too.'), h('button', { class:'link warn', onclick: () => removeStone(m) }, L('确定移除', 'Remove')), h('button', { class:'link', onclick: () => openStone(mid) }, L('算了', 'Cancel')))
+        : h('button', { class:'link warn', onclick: () => openStone(mid, true) }, L('移除这座碑', 'Remove this stone'))) : null)));
 }
 function signRow(el, editing){
   const name = lsGet('ny-from').trim();
-  if (name && !editing){ el.replaceChildren('以 ', h('b', null, name), ' 的名义祭拜', h('button', { class:'link', onclick: () => signRow(el, true) }, '换个名字')); return; }
-  const inp = h('input', { class:'tx', id:'sig', maxlength:'20', value: name, placeholder:'例如：孙女 小雨', 'aria-label':'你的名字',
+  if (name && !editing){ el.replaceChildren(L('以 ', 'Visiting as '), h('b', null, name), L(' 的名义祭拜', ''), h('button', { class:'link', onclick: () => signRow(el, true) }, L('换个名字', 'change'))); return; }
+  const inp = h('input', { class:'tx', id:'sig', maxlength:'20', value: name, placeholder:L('例如：孙女 小雨', 'e.g. Granddaughter Amy'), 'aria-label':L('你的名字', 'Your name'),
     oninput: e => { e.target.classList.remove('need'); lsSet('ny-from', e.target.value.trim()); },
     onkeydown: e => { if (e.key === 'Enter' && e.target.value.trim()){ e.preventDefault(); signRow(el); } } });
-  el.replaceChildren(h('span', null, name ? '换成：' : '留个名字，家人就知道你来过'), inp);
+  el.replaceChildren(h('span', null, name ? L('换成：', 'New name:') : L('留个名字，家人就知道你来过', 'Leave your name so the family knows you came')), inp);
   if (editing) setTimeout(() => inp.focus(), 30);
 }
 const cool = {};
 async function offer(m, kind, btn){
   if (!guardWrite()) return;
   const from = lsGet('ny-from').trim().slice(0, 20);
-  if (!from){ const el = $('sig'); if (el){ el.classList.add('need'); el.focus(); } toast('先留个名字吧，写「一位朋友」也可以'); return; }
-  const k = m.id + kind; if (cool[k] && Date.now() - cool[k] < 3000){ toast('心意已经送到了'); return; } cool[k] = Date.now();
+  if (!from){ const el = $('sig'); if (el){ el.classList.add('need'); el.focus(); } toast(L('先留个名字吧，写「一位朋友」也可以', 'Please leave a name first — “A friend” is fine')); return; }
+  const k = m.id + kind; if (cool[k] && Date.now() - cool[k] < 3000){ toast(L('心意已经送到了', 'Your offering is already there')); return; } cool[k] = Date.now();
   const a = $('altar'), r1 = btn.getBoundingClientRect(), r2 = a.getBoundingClientRect();
   if (kind === 'sweep'){ const lv = a.querySelector('.leaves'); if (lv){ lv.style.transition = 'transform .8s, opacity .8s'; lv.style.transform = 'translateX(60px)'; lv.style.opacity = '0'; } Snd.sweep(); }
   else { const f = ITEM[kind](); f.classList.add('fly'); f.style.cssText = `left:${r1.left + r1.width/2 - 20}px;top:${r1.top + 10}px;width:40px;--dx:${r2.left + r2.width/2 - r1.left - r1.width/2 + (Math.random() - .5)*120}px;--dy:${r2.top - r1.top - 30}px`; document.body.append(f); setTimeout(() => f.remove(), 750);
@@ -874,15 +915,15 @@ async function offer(m, kind, btn){
   if (kind === 'sweep') { sweepFx = { id: m.id, t: performance.now() }; for (let n = 0; n < 10; n++) particles.push({ k:'leaf', x: slotX(i) + (Math.random() - .5)*60*U, y: GY + 10*U, vx: 40 + Math.random()*60, vy: -40 - Math.random()*30, life:1, ph:Math.random()*3 }); }
   try { await db.doc('tributes/' + rid()).set({ memorialId: m.id, gardenId: m.gardenId, kind, from, by: D.me, createdAt: Date.now() });
     if (kind !== 'sweep') for (let n = 0; n < 12; n++) particles.push({ k:'spark', x: slotX(i) + (Math.random() - .5)*60*U, y: GY - Math.random()*30*U, vx:(Math.random() - .5)*20, vy:-20 - Math.random()*30, life:1 });
-    if (kind === 'sweep') toast('碑前扫干净了');
+    if (kind === 'sweep') toast(L('碑前扫干净了', 'The stone is swept clean'));
     setTimeout(() => { if ($('altar')) openStone(m.id); }, kind === 'sweep' ? 900 : 700);
   } catch(e){ writeErr(e); }
 }
 async function removeStone(m){
   try { for (const t of tributesOf(m.id)) await db.doc('tributes/' + t.id).delete(); await db.doc('memorials/' + m.id).delete();
     const rest = memorialsOf(m.gardenId).filter(x => x.id !== m.id); const g = gardenOf(m.gardenId);
-    if (!rest.length && g && canTend(g)){ await db.doc('gardens/' + g.id).delete(); closeLayer(); leaveGarden(); toast('碑和园子都已移除'); return; }
-    closeLayer(); toast('这座碑已移除');
+    if (!rest.length && g && canTend(g)){ await db.doc('gardens/' + g.id).delete(); closeLayer(); leaveGarden(); toast(L('碑和园子都已移除', 'The stone and garden were removed')); return; }
+    closeLayer(); toast(L('这座碑已移除', 'The stone was removed'));
   } catch(e){ writeErr(e); }
 }
 
@@ -891,23 +932,23 @@ function openTree(toMid, delKey){
   const ms = memorialsOf(G.gid), notes = notesOf(G.gid).slice().sort((a, b) => b.createdAt - a.createdAt), g = gardenOf(G.gid);
   const name = id => (D.memorials.find(m => m.id === id) || {}).name || 'TA';
   const list = notes.length ? h('div', { class:'notes' }, notes.map(n => h('div', { class:'note', style:'--r:' + ((hash(n.id) - .5)*5).toFixed(1) + 'deg' },
-      h('div', { class:'to' }, '给 ' + name(n.memorialId)), h('div', { class:'t' }, n.text),
-      h('div', { class:'f' }, h('span', null, (n.from || '一位访客') + ' · ' + ago(n.createdAt)),
+      h('div', { class:'to' }, L('给 ', 'To ') + name(n.memorialId)), h('div', { class:'t' }, n.text),
+      h('div', { class:'f' }, h('span', null, (n.from || L('一位访客', 'A visitor')) + ' · ' + ago(n.createdAt)),
         (D.owner || (D.me && (n.by === D.me || (g && g.createdBy === D.me)))) ? (delKey === n.id
-          ? h('span', null, h('button', { class:'link warn', onclick: () => delNote(n) }, '确定摘下'), ' ', h('button', { class:'link', onclick: () => openTree(toMid) }, '算了'))
-          : h('button', { class:'link warn', onclick: () => openTree(toMid, n.id) }, '摘下')) : null))))
-    : h('p', { class:'empty-note' }, '树上还没有纸条。写下第一张，挂在思念树上吧。');
+          ? h('span', null, h('button', { class:'link warn', onclick: () => delNote(n) }, L('确定摘下', 'Take it down')), ' ', h('button', { class:'link', onclick: () => openTree(toMid) }, L('算了', 'Cancel')))
+          : h('button', { class:'link warn', onclick: () => openTree(toMid, n.id) }, L('摘下', 'Take down'))) : null))))
+    : h('p', { class:'empty-note' }, L('树上还没有纸条。写下第一张，挂在思念树上吧。', 'No notes yet. Write the first one and hang it on the tree.'));
   const form = ms.length ? h('form', { class:'form', onsubmit: e => { e.preventDefault(); sendNote(); } },
-      ms.length > 1 ? h('label', null, '写给', h('select', { id:'n-to' }, ms.map(m => { const o = h('option', { value: m.id }, m.name); if (m.id === toMid) o.selected = true; return o; }))) : h('input', { type:'hidden', id:'n-to', value: ms[0].id }),
-      h('textarea', { id:'n-text', rows:'3', maxlength:'300', placeholder:'想对' + (ms.length > 1 ? 'TA' : ms[0].name) + '说的话……', required:true }),
-      h('div', { class:'row' }, h('input', { class:'tx', id:'n-from', maxlength:'20', placeholder:'署名，例如：孙女 小雨', value: lsGet('ny-from'), style:'flex:1 1 160px;min-width:0' }), h('button', { class:'btn', type:'submit' }, '挂上去')))
+      ms.length > 1 ? h('label', null, L('写给', 'To'), h('select', { id:'n-to' }, ms.map(m => { const o = h('option', { value: m.id }, m.name); if (m.id === toMid) o.selected = true; return o; }))) : h('input', { type:'hidden', id:'n-to', value: ms[0].id }),
+      h('textarea', { id:'n-text', rows:'3', maxlength:'300', placeholder:L('想对' + (ms.length > 1 ? 'TA' : ms[0].name) + '说的话……', 'Something you want to tell ' + (ms.length > 1 ? 'them' : ms[0].name) + '…'), required:true }),
+      h('div', { class:'row' }, h('input', { class:'tx', id:'n-from', maxlength:'20', placeholder:L('署名，例如：孙女 小雨', 'Your name, e.g. Granddaughter Amy'), value: lsGet('ny-from'), style:'flex:1 1 160px;min-width:0' }), h('button', { class:'btn', type:'submit' }, L('挂上去', 'Hang it'))))
     : null;
-  openLayer(sheet(h('h2', null, '思念树'), h('p', { class:'lead' }, '每一张纸条都挂在这棵树上，来园里的人都能看到。'), list, form));
+  openLayer(sheet(h('h2', null, L('思念树', 'Memory Tree')), h('p', { class:'lead' }, L('每一张纸条都挂在这棵树上，来园里的人都能看到。', 'Every note hangs on this tree, for everyone who visits to see.')), list, form));
 }
 async function sendNote(){
   if (!guardWrite()) return;
   const text = $('n-text').value.trim(), to = $('n-to').value, from = $('n-from').value.trim(); if (!text) return; lsSet('ny-from', from);
-  try { await db.doc('tributes/' + rid()).set({ memorialId: to, gardenId: G.gid, kind:'message', text: text.slice(0, 300), from: from.slice(0, 20), by: D.me, createdAt: Date.now() }); Snd.bell(880); toast('纸条挂上思念树了'); setTimeout(() => openTree(to), 150); }
+  try { await db.doc('tributes/' + rid()).set({ memorialId: to, gardenId: G.gid, kind:'message', text: text.slice(0, 300), from: from.slice(0, 20), by: D.me, createdAt: Date.now() }); Snd.bell(880); toast(L('纸条挂上思念树了', 'Your note is on the tree')); setTimeout(() => openTree(to), 150); }
   catch(e){ writeErr(e); }
 }
 async function delNote(n){ try { await db.doc('tributes/' + n.id).delete(); setTimeout(() => openTree(n.memorialId), 150); } catch(e){ writeErr(e); } }
@@ -917,38 +958,38 @@ function openCreateStone(opts){
   if (!guardWrite()) return;
   const inGarden = !!opts.gardenId, g = inGarden ? gardenOf(opts.gardenId) : null;
   openLayer(sheet(
-    h('h2', null, '为TA立一座碑'),
-    h('p', { class:'lead' }, inGarden ? '碑会立在' + gardenTitle(g) + '，和家人在一起。' : '立好之后，TA会有一座自己的园子，在思念河边。把链接发给家人，大家随时都能来。'),
+    h('h2', null, L('为TA立一座碑', 'Raise a stone')),
+    h('p', { class:'lead' }, inGarden ? L('碑会立在' + gardenTitle(g) + '，和家人在一起。', 'The stone will stand in ' + gardenTitle(g) + ', with family.') : L('立好之后，TA会有一座自己的园子，在思念河边。把链接发给家人，大家随时都能来。', 'They will have a garden of their own by the river. Send the link to family so everyone can visit.')),
     h('form', { class:'form', onsubmit: e => { e.preventDefault(); createStone(opts); } },
-      h('label', null, 'TA的名字', h('input', { class:'tx', id:'s-name', required:true, maxlength:'12', placeholder:'例如：爸爸，或 陈秀英' })),
-      h('details', { class:'more' }, h('summary', null, '＋ 写下更多（都可以以后再补）'),
+      h('label', null, L('TA的名字', 'Their name'), h('input', { class:'tx', id:'s-name', required:true, maxlength:'24', placeholder:L('例如：爸爸，或 陈秀英', 'e.g. Dad, or Mary Chen') })),
+      h('details', { class:'more' }, h('summary', null, L('＋ 写下更多（都可以以后再补）', '＋ More (all of this can wait)')),
         h('div', { class:'form' },
-          h('div', { class:'two' }, h('label', null, '生于', h('input', { class:'tx', id:'s-born', maxlength:'12', placeholder:'1938 或 1938-05-12' })), h('label', null, '卒于', h('input', { class:'tx', id:'s-died', maxlength:'12', placeholder:'2021 或 2021-03-02' }))),
-          h('small', null, '填完整日期，忌日和生日那天园子会有特别的样子'),
-          h('label', null, h('span', null, '墓志铭 ', h('small', null, '一句话')), h('input', { class:'tx', id:'s-ep', maxlength:'40', placeholder:'例如：一生勤劳，爱花，爱我们。' })),
-          h('label', null, h('span', null, '具体的安葬地 ', h('small', null, '只有来园里的人能看到')), h('input', { class:'tx', id:'s-place', maxlength:'40', placeholder:'例如：福建泉州 清源山' })),
-          h('label', null, 'TA的故事', h('textarea', { id:'s-story', rows:'4', maxlength:'3000', placeholder:'TA年轻时……' })),
-          h('label', null, '立碑人', h('input', { class:'tx', id:'s-from', maxlength:'20', placeholder:'例如：女儿 小雨', value: lsGet('ny-from') })))),
+          h('div', { class:'two' }, h('label', null, L('生于', 'Born'), h('input', { class:'tx', id:'s-born', maxlength:'12', placeholder:L('1938 或 1938-05-12', 'e.g. 1938') })), h('label', null, L('卒于', 'Died'), h('input', { class:'tx', id:'s-died', maxlength:'12', placeholder:L('2021 或 2021-03-02', 'e.g. 2021-03-02') }))),
+          h('small', null, L('填完整日期，忌日和生日那天园子会有特别的样子', 'With full dates, the garden will mark their birthday and anniversary')),
+          h('label', null, h('span', null, L('墓志铭 ', 'Epitaph '), h('small', null, L('一句话', 'one line'))), h('input', { class:'tx', id:'s-ep', maxlength:'40', placeholder:L('例如：一生勤劳，爱花，爱我们。', 'e.g. Loved flowers. Loved us.') })),
+          h('label', null, h('span', null, L('具体的安葬地 ', 'Where they rest '), h('small', null, L('只有来园里的人能看到', 'only visitors see this'))), h('input', { class:'tx', id:'s-place', maxlength:'40', placeholder:L('例如：福建泉州 清源山', 'e.g. Quanzhou, Fujian') })),
+          h('label', null, L('TA的故事', 'Their story'), h('textarea', { id:'s-story', rows:'4', maxlength:'3000', placeholder:L('TA年轻时……', 'When they were young…') })),
+          h('label', null, L('立碑人', 'Raised by'), h('input', { class:'tx', id:'s-from', maxlength:'20', placeholder:L('例如：女儿 小雨', 'e.g. Daughter Amy'), value: lsGet('ny-from') })))),
       h('div', { class:'err', id:'s-err' }),
-      h('div', { class:'row' }, h('button', { class:'btn', type:'submit', id:'s-go' }, '立碑'), h('button', { class:'link', type:'button', onclick: closeLayer }, '再想想')))));
+      h('div', { class:'row' }, h('button', { class:'btn', type:'submit', id:'s-go' }, L('立碑', 'Raise')), h('button', { class:'link', type:'button', onclick: closeLayer }, L('再想想', 'Not now'))))));
   setTimeout(() => { const n = $('s-name'); n && n.focus(); }, 60);
 }
 async function createStone(opts){
   const v = id => ($(id) ? $(id).value.trim() : ''), name = v('s-name'), born = v('s-born'), died = v('s-died');
-  if (!name){ $('s-err').textContent = '请写下TA的名字'; return; }
-  if (yearOf(born) && yearOf(died) && yearOf(died) < yearOf(born)){ $('s-err').textContent = '卒年早于生年，再看看？'; return; }
-  const btn = $('s-go'); btn.disabled = true; btn.textContent = '正在立碑…'; if (v('s-from')) lsSet('ny-from', v('s-from'));
+  if (!name){ $('s-err').textContent = L('请写下TA的名字', 'Please write their name'); return; }
+  if (yearOf(born) && yearOf(died) && yearOf(died) < yearOf(born)){ $('s-err').textContent = L('卒年早于生年，再看看？', 'The death year is before the birth year — check again?'); return; }
+  const btn = $('s-go'); btn.disabled = true; btn.textContent = L('正在立碑…', 'Raising…'); if (v('s-from')) lsSet('ny-from', v('s-from'));
   let gid = opts.gardenId;
   try {
-    if (!gid){ gid = rid(); await db.doc('gardens/' + gid).set({ name: name + '的园子', createdBy: D.me, createdAt: Date.now(), decor: [{ t:'lamp', x:460 }, { t:'pine', x:60 }] });
+    if (!gid){ gid = rid(); await db.doc('gardens/' + gid).set({ name: name + L('的园子', "'s Garden"), createdBy: D.me, createdAt: Date.now(), decor: [{ t:'lamp', x:460 }, { t:'pine', x:60 }] });
       // stones put up before gardens existed move in with this one
       for (const om of D.memorials.filter(x => !x.gardenId && (D.owner || x.createdBy === D.me))){ try { await db.doc('memorials/' + om.id).update({ gardenId: gid }); for (const t of tributesOf(om.id)) await db.doc('tributes/' + t.id).update({ gardenId: gid }); } catch(e){} } }
     const id = rid();
     await db.doc('memorials/' + id).set({ gardenId: gid, name, born, died, epitaph: v('s-ep'), place: v('s-place'), story: v('s-story'), from: v('s-from'), createdBy: D.me, createdAt: Date.now() });
-    closeLayer(); Snd.bell(392); toast('碑立好了：' + name);
+    closeLayer(); Snd.bell(392); toast(L('碑立好了：', 'Stone raised: ') + name);
     const go = () => { if (!gardenOf(gid) || !D.memorials.some(m => m.id === id)) return setTimeout(go, 80); if (G.gid !== gid) enterGarden(gid, id); rising = { id, t: performance.now() }; };
     go();
-  } catch(e){ btn.disabled = false; btn.textContent = '立碑'; writeErr(e); }
+  } catch(e){ btn.disabled = false; btn.textContent = L('立碑', 'Raise'); writeErr(e); }
 }
 
 /* --- tending --- */
@@ -956,64 +997,80 @@ function decorIcon(type){ const c = document.createElement('canvas'); c.width = 
 function openTend(){
   const g = gardenOf(G.gid);
   openLayer(sheet(
-    h('h2', null, '打理园子'),
-    h('div', { class:'sec' }, h('h3', null, '园子的名字'),
-      h('form', { class:'row', onsubmit: async e => { e.preventDefault(); const n = $('r-name').value.trim(); if (!n) return; try { await db.doc('gardens/' + g.id).update({ name: n, motto: $('r-motto').value.trim() }); toast('改好了：' + gardenTitle({ name: n })); closeLayer(); } catch(err){ writeErr(err); } } },
-        h('input', { class:'tx', id:'r-name', maxlength:'10', value: g.name || '', style:'flex:1 1 140px;min-width:0', 'aria-label':'园子的名字' }),
-        h('input', { class:'tx', id:'r-motto', maxlength:'20', value: g.motto || '', placeholder:'一句话（可不填）', style:'flex:1 1 160px;min-width:0', 'aria-label':'一句话' }),
-        h('button', { class:'btn', type:'submit' }, '保存'))),
-    h('div', { class:'sec' }, h('h3', null, '添置'), h('p', { class:'lead', style:'margin:0' }, '会摆在你站的位置。想挪走的话，点「挪走东西」，再点它右上角的 ×。'),
+    h('h2', null, L('打理园子', 'Tend the garden')),
+    h('div', { class:'sec' }, h('h3', null, L('园子的名字', 'Garden name')),
+      h('form', { class:'row', onsubmit: async e => { e.preventDefault(); const n = $('r-name').value.trim(); if (!n) return; try { await db.doc('gardens/' + g.id).update({ name: n, motto: $('r-motto').value.trim() }); toast(L('改好了：', 'Saved: ') + gardenTitle({ name: n })); closeLayer(); } catch(err){ writeErr(err); } } },
+        h('input', { class:'tx', id:'r-name', maxlength:'10', value: g.name || '', style:'flex:1 1 140px;min-width:0', 'aria-label':L('园子的名字', 'Garden name') }),
+        h('input', { class:'tx', id:'r-motto', maxlength:'20', value: g.motto || '', placeholder:L('一句话（可不填）', 'A line (optional)'), style:'flex:1 1 160px;min-width:0', 'aria-label':L('一句话', 'A line') }),
+        h('button', { class:'btn', type:'submit' }, L('保存', 'Save')))),
+    h('div', { class:'sec' }, h('h3', null, L('添置', 'Add')), h('p', { class:'lead', style:'margin:0' }, L('会摆在你站的位置。想挪走的话，点「挪走东西」，再点它右上角的 ×。', 'Placed where you stand. To remove one, tap “Remove items”, then its ×.')),
       h('div', { class:'decor' }, Object.keys(DECOR).map(k => h('button', { onclick: () => placeDecor(k) }, decorIcon(k), DECOR[k])))),
-    h('div', { class:'row', style:'margin-top:16px' }, h('button', { class:'btn ghost', onclick: () => { G.tending = true; closeLayer(); syncHud(); } }, '挪走东西'), h('button', { class:'link', onclick: closeLayer }, '关闭'))));
+    h('div', { class:'row', style:'margin-top:16px' }, h('button', { class:'btn ghost', onclick: () => { G.tending = true; closeLayer(); syncHud(); } }, L('挪走东西', 'Remove items')), h('button', { class:'link', onclick: closeLayer }, L('关闭', 'Close')))));
 }
 async function saveDecor(decor){ try { await db.doc('gardens/' + G.gid).update({ decor }); } catch(e){ writeErr(e); } }
 async function placeDecor(type){ const g = gardenOf(G.gid), decor = (g.decor || []).slice();
-  if (type === 'cat' && decor.some(d => d.t === 'cat')){ toast('园子里已经有一只小猫了'); return; }
-  if (decor.length >= 30){ toast('园子摆满了，先挪走一些吧'); return; }
+  if (type === 'cat' && decor.some(d => d.t === 'cat')){ toast(L('园子里已经有一只小猫了', 'There is already a cat here')); return; }
+  if (decor.length >= 30){ toast(L('园子摆满了，先挪走一些吧', 'The garden is full; remove something first')); return; }
   decor.push({ t: type, x: Math.round(P.x + P.face*44*U) }); closeLayer(); Snd.bell(990); await saveDecor(decor); }
 async function removeDecor(d){ const g = gardenOf(G.gid); await saveDecor((g.decor || []).filter(x => x !== d)); }
 
 /* --- river lanterns --- */
 function openRiver(){
   if (!guardWrite()) return;
-  openLayer(sheet(h('h2', null, '放一盏河灯'), h('p', { class:'lead' }, '河灯从奈何桥边放下，顺着思念河慢慢漂三天，所有来念园的人都能看见。'),
+  openLayer(sheet(h('h2', null, L('放一盏河灯', 'Float a lantern')), h('p', { class:'lead' }, L('河灯从奈何桥边放下，顺着思念河慢慢漂三天，所有来念园的人都能看见。', 'Lanterns are set down by Naihe Bridge and drift down the river for three days. Everyone who comes can see them.')),
     h('form', { class:'form', onsubmit: e => { e.preventDefault(); sendLantern(); } },
-      h('textarea', { id:'l-text', rows:'2', maxlength:'40', placeholder:'例如：爸，家里一切都好。', required:true }),
-      h('div', { class:'row' }, h('input', { class:'tx', id:'l-from', maxlength:'20', placeholder:'署名（可不填）', value: lsGet('ny-from'), style:'flex:1 1 160px;min-width:0' }), h('button', { class:'btn', type:'submit' }, '放灯')))));
+      h('textarea', { id:'l-text', rows:'2', maxlength:'40', placeholder:L('例如：爸，家里一切都好。', 'e.g. Dad, everything at home is fine.'), required:true }),
+      h('div', { class:'row' }, h('input', { class:'tx', id:'l-from', maxlength:'20', placeholder:L('署名（可不填）', 'Your name (optional)'), value: lsGet('ny-from'), style:'flex:1 1 160px;min-width:0' }), h('button', { class:'btn', type:'submit' }, L('放灯', 'Float it'))))));
 }
 async function sendLantern(){ const text = $('l-text').value.trim(); if (!text) return; const from = $('l-from').value.trim();
-  try { await db.doc('lanterns/' + rid()).set({ text: text.slice(0, 40), from: from.slice(0, 20), by: D.me, createdAt: Date.now() }); closeLayer(); Snd.bell(880); toast('河灯放下去了');
+  try { await db.doc('lanterns/' + rid()).set({ text: text.slice(0, 40), from: from.slice(0, 20), by: D.me, createdAt: Date.now() }); closeLayer(); Snd.bell(880); toast(L('河灯放下去了', 'Your lantern is on the water'));
     mapCam.x = LAYOUT.bridgeX - W/MS/2; } catch(e){ writeErr(e); } }
 function openLantern(l){ const mine = D.owner || (D.me && l.by === D.me);
-  openLayer(sheet(h('h2', null, '一盏河灯'), h('p', { class:'lead', style:'font-size:19px;color:var(--paper);font-family:var(--engrave);white-space:pre-wrap' }, l.text), h('p', { class:'lead' }, (l.from || '一位访客') + ' · ' + ago(l.createdAt)),
-    mine ? h('button', { class:'link warn', onclick: async () => { try { await db.doc('lanterns/' + l.id).delete(); closeLayer(); } catch(e){ writeErr(e); } } }, '收回这盏灯') : null)); }
+  openLayer(sheet(h('h2', null, L('一盏河灯', 'A river lantern')), h('p', { class:'lead', style:'font-size:19px;color:var(--paper);font-family:var(--engrave);white-space:pre-wrap' }, l.text), h('p', { class:'lead' }, (l.from || L('一位访客', 'A visitor')) + ' · ' + ago(l.createdAt)),
+    mine ? h('button', { class:'link warn', onclick: async () => { try { await db.doc('lanterns/' + l.id).delete(); closeLayer(); } catch(e){ writeErr(e); } } }, L('收回这盏灯', 'Take it back')) : null)); }
 
 /* --- find --- */
 function openFind(){
   const list = h('div', { class:'list' });
   const fill = q => { const rows = [];
     D.gardens.forEach(g => { const ms = memorialsOf(g.id); if (!q || gardenTitle(g).includes(q) || ms.some(m => m.name.includes(q)))
-      rows.push(h('button', { class:'item', onclick: () => { closeLayer(); const hit = q && ms.find(m => m.name.includes(q)); enterGarden(g.id, hit && hit.id); } }, h('b', null, gardenTitle(g)), h('span', null, ms.map(m => m.name).join('、') || '还没有碑'))); });
-    list.replaceChildren(...(rows.length ? rows : [h('p', { class:'empty-note' }, D.gardens.length ? '没有找到。' : '还没有园子。点右上角「立碑」，为TA立下第一座碑。')])); };
-  openLayer(sheet(h('h2', null, '寻找'), h('p', { class:'lead' }, '输入亲人的名字，或者园子的名字。'), h('input', { class:'tx', id:'f-q', type:'search', placeholder:'例如：陈秀英', oninput: e => fill(e.target.value.trim()) }), list));
+      rows.push(h('button', { class:'item', onclick: () => { closeLayer(); const hit = q && ms.find(m => m.name.includes(q)); enterGarden(g.id, hit && hit.id); } }, h('b', null, gardenTitle(g)), h('span', null, ms.map(m => m.name).join(L('、', ', ')) || L('还没有碑', 'no stones yet')))); });
+    list.replaceChildren(...(rows.length ? rows : [h('p', { class:'empty-note' }, D.gardens.length ? L('没有找到。', 'Nothing found.') : L('还没有园子。点右上角「立碑」，为TA立下第一座碑。', 'No gardens yet. Tap “New stone” to raise the first.'))])); };
+  openLayer(sheet(h('h2', null, L('寻找', 'Find')), h('p', { class:'lead' }, L('输入亲人的名字，或者园子的名字。', 'Type a loved one’s name or a garden’s name.')), h('input', { class:'tx', id:'f-q', type:'search', placeholder:L('例如：陈秀英', 'e.g. Mary Chen'), oninput: e => fill(e.target.value.trim()) }), list));
   fill('');
 }
 
 /* ===================== start & data ===================== */
 function start(){ if (G.started) return; G.started = true; Snd.init(); $('intro').classList.add('gone'); setTimeout(() => $('intro').remove(), 1000); syncHud(); }
 $('start').onclick = start;
+function applyLang(){
+  document.documentElement.lang = G.lang === 'en' ? 'en' : 'zh-CN'; CUTE = G.lang === 'en' ? CUTE_EN : CUTE_ZH;
+  document.title = L('念园', 'Nianyuan · Garden of Remembrance');
+  const set = (id, zh, en) => { const el = $(id); if (el) el.textContent = L(zh, en); };
+  set('t-new', '立碑', 'New stone'); set('t-map', '回地图', 'Map'); set('t-find', '寻找', 'Find'); set('start', '提灯入园', 'Enter with a lantern');
+  set('intro-h', '念园', 'Nianyuan'); $('t-lang').textContent = L('EN', '中文'); if ($('intro-lang')) $('intro-lang').textContent = L('English', '中文');
+  if ($('intro-p')) $('intro-p').innerHTML = L('他们长眠在天南海北，<br>思念可以在这里相聚。', 'They rest far apart.<br>Here, remembering brings them together.');
+  if ($('intro-note') && !D.noDb) set('intro-note', '一条思念河，两岸都是想念的人', 'One river of remembrance, loved ones along its banks');
+  $('p-left').setAttribute('aria-label', L('向左走', 'Walk left')); $('p-right').setAttribute('aria-label', L('向右走', 'Walk right'));
+  cv.setAttribute('aria-label', L('念园：一条思念河，河中间是奈何桥，两岸是一座座纪念园', 'Nianyuan: a river of remembrance with Naihe Bridge at its middle and memorial gardens along both banks'));
+  syncSound(); syncHud(); $('p-act').textContent = '';
+}
+function setLang(l){ G.lang = l; lsSet('ny-lang', l); closeLayer(); applyLang(); }
+$('t-lang').onclick = () => setLang(G.lang === 'en' ? 'zh' : 'en');
+if ($('intro-lang')) $('intro-lang').onclick = () => setLang(G.lang === 'en' ? 'zh' : 'en');
+applyLang();
 async function resolveNames(peers){ if (!user) return; const ids = [...new Set(peers.map(p => p.by).filter(id => id && !(id in G.names)))]; if (!ids.length) return; try { const ps = await user.profiles(ids); for (const id of ids) G.names[id] = (ps[id] && ps[id].name) || ''; } catch(e){} }
 function readHash(){ const hs = location.hash; if (hs === '#qingming'){ G.forceQM = true; syncHud(); return null; } const m = hs.match(/^#g-([a-z0-9]+)$/); return m ? m[1] : null; }
 (async function boot(){
   requestAnimationFrame(frame);
   readHash(); syncHud();
-  if (!window.claude || !claude.use){ D.noDb = true; $('intro-note').textContent = '登录 claude.ai 后才能进园'; return; }
+  if (!window.claude || !claude.use){ D.noDb = true; $('intro-note').textContent = L('登录 claude.ai 后才能进园', 'Sign in to claude.ai to enter'); return; }
   const [d, u, r] = await Promise.all([claude.use('db'), claude.use('user'), claude.use('room')]);
   db = d; user = u; room = r;
-  if (!db){ D.noDb = true; $('intro-note').textContent = '登录 claude.ai 后才能进园'; return; }
+  if (!db){ D.noDb = true; $('intro-note').textContent = L('登录 claude.ai 后才能进园', 'Sign in to claude.ai to enter'); return; }
   if (user){ D.me = await user.id(); D.owner = await user.isOwner(); if ((await user.can('data.write')) === false) D.readOnly = true; }
   const got = {};
-  const timer = setTimeout(() => { if (!D.loaded) toast('园子的内容还没加载出来，网络恢复后会自动出现'); }, 10000);
+  const timer = setTimeout(() => { if (!D.loaded) toast(L('园子的内容还没加载出来，网络恢复后会自动出现', 'Still loading — it will appear once the connection is back')); }, 10000);
   const done = k => { got[k] = true; if (got.g && got.m && got.t && got.l && !D.loaded){ D.loaded = true; clearTimeout(timer); afterLoad(); } };
   const sub = (k, q, set) => q.onSnapshot(s => { set(s.docs.map(x => Object.assign({ id: x.id }, x.data()))); if (!s.metadata.fromCache) done(k); syncHud(); }, () => done(k));
   sub('g', db.collection('gardens').orderBy('createdAt', 'asc').limit(500), v => D.gardens = v);
