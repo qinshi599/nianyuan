@@ -10,6 +10,7 @@ const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 
 const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || '0.0.0.0';
 const DB_PATH = process.env.DB_PATH || path.join(__dirname, 'data', 'nianyuan.db');
 const PAGE_PATH = path.join(__dirname, 'claude-ai', 'nianyuan.html');
 const SHIM_PATH = path.join(__dirname, 'public', 'claude-shim.js');
@@ -246,4 +247,4 @@ const server = http.createServer(async (req, res) => {
     console.error(e); if (!res.headersSent) json(res, 500, { code: 'internal' }); else res.end();
   }
 });
-server.listen(PORT, () => console.log(`念园 listening on http://localhost:${PORT}`));
+server.listen(PORT, HOST, () => console.log(`念园 listening on http://${HOST}:${PORT}`));

@@ -21,7 +21,17 @@ npm start
 
 数据默认存在 `data/nianyuan.db`，可以用 `DB_PATH` 改位置，用 `PORT` 改端口。
 
-## 部署
+## 部署到 Oracle 云（免费）
+
+在 Oracle 云上创建一台 **Ubuntu 24.04** 服务器，在安全列表里放行 80 和 443 端口，然后在服务器上运行：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/qinshi599/nianyuan/main/deploy/oracle-setup.sh | sudo bash
+```
+
+脚本会装好 Node.js 和 Caddy，设置开机自启，配置好 HTTPS，最后打印出网址。以后想更新到最新版本，再运行一次同样的命令就行。数据存在 `/var/lib/nianyuan/`。
+
+## 用 Docker 部署
 
 任何能跑 Docker 并且有**持久磁盘**的平台都可以（比如 Fly.io、Railway、Render，或者一台云服务器）。把磁盘挂到容器的 `/data` 目录，数据库就不会因为重新部署而丢失。
 
